@@ -222,6 +222,8 @@ func TestAuthRoles(t *testing.T) {
 		"POST /v1/me/logout-all":            "user",
 		"GET /v1/access-options":            "user",
 		"GET /v1/audit":                     "admin",
+		"GET /v1/security":                  "admin",
+		"PUT /v1/security":                  "admin",
 		"GET /v1/teams":                     "admin",
 		"POST /v1/teams":                    "admin",
 		"GET /v1/teams/:team":               "admin",

@@ -50,4 +50,7 @@ type Storage interface {
 	SetNotificationSettings(ctx context.Context, settings *typesv1.NotificationSettings) error
 	// GetNotificationSettings returns nil if they were never saved.
 	GetNotificationSettings(ctx context.Context) (*typesv1.NotificationSettings, error)
+	SetSecuritySettings(ctx context.Context, settings *typesv1.SecuritySettings) error
+	// GetSecuritySettings returns nil if they were never saved.
+	GetSecuritySettings(ctx context.Context) (*typesv1.SecuritySettings, error)
 }

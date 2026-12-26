@@ -48,11 +48,7 @@ import { ProcessorsInput } from './ProcessorsInput';
 import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput';
 import { pagePadding } from '../layout/Page';
 import { AccessInput } from './AccessInput';
-import { canUseJob, useAccess } from '../access';
-
-const executorChoices = [
-    'shell', 'http', 'docker', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
-];
+import { canUseJob, executorChoices, useAccess } from '../access';
 
 const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = {
     shell: {
@@ -223,17 +219,14 @@ const JobFormHeader = ({ creating }: { creating: boolean }) => {
     );
 };
 
-// Only admins can write jobs that use them, because they run anything on the node
-const adminExecutors = ['shell', 'docker'];
-
 const ExecutorInput = () => {
     const access = useAccess();
-    const isAdmin = !window.DKRON_ACL_ENABLED || access?.me.role === 'admin';
+    const forbidden = access && access.me.role !== 'admin' ? access.admin_executors : [];
     const { field, fieldState: { error } } = useInput({ source: 'executor' });
     return (
         <Autocomplete
             freeSolo
-            options={isAdmin ? executorChoices : executorChoices.filter(name => !adminExecutors.includes(name))}
+            options={executorChoices.filter(name => !forbidden.includes(name))}
             value={field.value || null}
             inputValue={field.value || ''}
             onChange={(_, value) => field.onChange(value ?? '')}
@@ -246,9 +239,9 @@ const ExecutorInput = () => {
                     required
                     label="Executor"
                     error={Boolean(error)}
-                    helperText={error?.message || (isAdmin
-                        ? 'Select a built-in executor or enter a custom plugin name.'
-                        : 'Only admins can use the shell and docker executors.')}
+                    helperText={error?.message || (forbidden.length
+                        ? `Only admins can use: ${forbidden.join(', ')}.`
+                        : 'Select a built-in executor or enter a custom plugin name.')}
                 />
             )}
         />
@@ -433,16 +426,16 @@ const JobForm = ({ creating }: { creating: boolean }) => {
     if (!canUseJob(record, 'edit')) {
         return (
             <Alert severity="info">
-                You can't edit this job. It needs manage access, and only admins can edit jobs
-                that use the shell or docker executors.
+                You can't edit this job. It needs manage access, and some executors
+                are only for admins.
             </Alert>
         );
     }
     if (window.DKRON_ACL_ENABLED && !access) return null;
-    const isAdmin = !access || access.me.role === 'admin';
+    const canUseShell = !access || access.me.role === 'admin' || !access.admin_executors.includes('shell');
     return (
     <SimpleForm
-        defaultValues={creating ? { ...defaultValues, executor: isAdmin ? 'shell' : 'http' } : undefined}
+        defaultValues={creating ? { ...defaultValues, executor: canUseShell ? 'shell' : 'http' } : undefined}
         validate={validateJob}
         warnWhenUnsavedChanges
         toolbar={<JobFormToolbar creating={creating} />}

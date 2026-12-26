@@ -28,8 +28,8 @@ const (
 	RoleAdmin = "admin"
 
 	initialAdminUsername = "admin"
-	sessionTTL           = 24 * time.Hour
-	minPasswordLength    = 8
+	// minPasswordLength is the default and the lowest that can be set.
+	minPasswordLength = 8
 	// maxPasswordLength is the bcrypt limit, in bytes.
 	maxPasswordLength = 72
 )
@@ -49,12 +49,16 @@ var (
 	dummyPasswordHash, _ = bcrypt.GenerateFromPassword([]byte("dummy-password"), bcrypt.DefaultCost)
 )
 
-func hashPassword(password string) (string, error) {
-	if len(password) < minPasswordLength || len(password) > maxPasswordLength {
-		return "", fmt.Errorf("password must be between %d and %d bytes long", minPasswordLength, maxPasswordLength)
+func hashPassword(password string, minLength uint32) (string, error) {
+	if len(password) < int(minLength) || len(password) > maxPasswordLength {
+		return "", fmt.Errorf("password must be between %d and %d bytes long", minLength, maxPasswordLength)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	return string(hash), err
+}
+
+func sessionExpiry(settings *typesv1.SecuritySettings) time.Time {
+	return time.Now().Add(time.Duration(settings.SessionHours) * time.Hour)
 }
 
 // newSessionToken returns a token any server can verify. It is signed with the
@@ -108,7 +112,7 @@ func adminRoute(method, route string) bool {
 	case strings.HasPrefix(route, "/v1/jobs"), strings.HasPrefix(route, "/v1/me/"):
 		return false
 	case route == "/debug/vars", route == "/v1/audit", strings.HasPrefix(route, "/v1/users"),
-		strings.HasPrefix(route, "/v1/teams"), strings.HasPrefix(route, "/v1/notifications"):
+		strings.HasPrefix(route, "/v1/teams"), strings.HasPrefix(route, "/v1/notifications"), route == "/v1/security":
 		return true
 	}
 	return method != http.MethodGet
@@ -156,8 +160,13 @@ func (h *HTTPTransport) authMiddleware(c *gin.Context) {
 // checkPassword verifies the password of a user, limiting the attempts. When it is wrong it
 // writes the response and returns false.
 func (h *HTTPTransport) checkPassword(c *gin.Context, username, password string, code int, message string) (*typesv1.User, bool) {
+	settings, err := h.agent.securitySettings(c.Request.Context())
+	if err != nil {
+		h.renderUserError(c, err)
+		return nil, false
+	}
 	key := c.ClientIP() + " " + username
-	if wait := h.logins.begin(key); wait > 0 {
+	if wait := h.logins.begin(key, int(settings.MaxLoginFailures), time.Duration(settings.LoginBlockMinutes)*time.Minute); wait > 0 {
 		h.logger.WithFields(logrus.Fields{"client": c.ClientIP(), "user": username}).Warn("api: Too many failed logins")
 		c.Header("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
 		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": "too many failed attempts, try again later"})
@@ -191,8 +200,13 @@ func (h *HTTPTransport) loginHandler(c *gin.Context) {
 	if !ok {
 		return
 	}
+	settings, err := h.agent.securitySettings(c.Request.Context())
+	if err != nil {
+		h.renderUserError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{
-		"token":    newSessionToken(user, time.Now().Add(sessionTTL)),
+		"token":    newSessionToken(user, sessionExpiry(settings)),
 		"username": user.Username,
 		"role":     user.Role,
 	})
@@ -262,7 +276,12 @@ func (h *HTTPTransport) userSetHandler(c *gin.Context) {
 
 	user := &typesv1.User{Username: req.Username, Role: req.Role}
 	if create || req.Password != "" {
-		hash, err := hashPassword(req.Password)
+		settings, err := h.agent.securitySettings(c.Request.Context())
+		if err != nil {
+			h.renderUserError(c, err)
+			return
+		}
+		hash, err := hashPassword(req.Password, settings.MinPasswordLength)
 		if err != nil {
 			badRequest(err.Error())
 			return
@@ -326,7 +345,7 @@ func (a *Agent) createInitialAdmin(ctx context.Context) error {
 	if a.config.AuthAdminPassword == "" {
 		return errors.New("there are no users, set auth-admin-password to create the admin user")
 	}
-	hash, err := hashPassword(a.config.AuthAdminPassword)
+	hash, err := hashPassword(a.config.AuthAdminPassword, minPasswordLength)
 	if err != nil {
 		return err
 	}

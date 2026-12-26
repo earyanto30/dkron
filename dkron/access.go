@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	typesv1 "github.com/distribworks/dkron/v4/gen/proto/types/v1"
@@ -33,9 +34,6 @@ var (
 
 	// accessLevels are the levels of access to a job, each one includes the lower ones.
 	accessLevels = map[string]int{"view": levelView, "run": levelRun, "manage": levelManage}
-
-	// adminExecutors run anything on the node, so only admins can write jobs that use them.
-	adminExecutors = []string{"shell", "docker"}
 )
 
 // JobAccess gives a level of access to a job to a user or to the members of a team.
@@ -51,10 +49,16 @@ type jobAccess struct {
 	username string
 	admin    bool
 	teams    map[string]string
+	// adminExecutors can only be used in jobs written by admins.
+	adminExecutors []string
 }
 
 func (h *HTTPTransport) newJobAccess(ctx context.Context, user *typesv1.User) (*jobAccess, error) {
-	a := &jobAccess{username: user.Username, admin: user.Role == RoleAdmin, teams: map[string]string{}}
+	settings, err := h.agent.securitySettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a := &jobAccess{adminExecutors: settings.AdminExecutors, username: user.Username, admin: user.Role == RoleAdmin, teams: map[string]string{}}
 	teams, err := h.agent.Store.GetTeams(ctx)
 	for _, t := range teams {
 		for _, m := range t.Members {
@@ -92,8 +96,15 @@ func (a *jobAccess) level(job *Job) int {
 }
 
 // adminOnly tells if just admins can write the job, because it can take control of a node.
-func (j *Job) adminOnly() bool {
-	return slices.Contains(adminExecutors, j.Executor) || j.Processors["files"]["log_dir"] != ""
+func (a *jobAccess) adminOnly(job *Job) bool {
+	return slices.Contains(a.adminExecutors, job.Executor) || job.Processors["files"]["log_dir"] != ""
+}
+
+func (a *jobAccess) adminExecutorsText() string {
+	if len(a.adminExecutors) == 0 {
+		return ""
+	}
+	return ", or these executors: " + strings.Join(a.adminExecutors, ", ")
 }
 
 // apiJob adds what the user can do with the job.
@@ -110,7 +121,7 @@ func (h *HTTPTransport) presentJob(c *gin.Context, job *Job) *apiJob {
 	}
 	level := a.level(job)
 	actions := []string{"view", "run", "manage"}[:level]
-	if level == levelManage && (a.admin || !job.adminOnly()) {
+	if level == levelManage && (a.admin || !a.adminOnly(job)) {
 		actions = append(slices.Clone(actions), "edit")
 	}
 	visible := *job
@@ -169,8 +180,8 @@ func (h *HTTPTransport) checkJobChange(c *gin.Context, a *jobAccess, job *Job) (
 				return http.StatusForbidden, "you don't have enough access to this job"
 			}
 		}
-		if job.adminOnly() || existing != nil && existing.adminOnly() {
-			return http.StatusForbidden, "only admins can create or edit jobs that use the shell or docker executors, or a custom folder for output files"
+		if a.adminOnly(job) || existing != nil && a.adminOnly(existing) {
+			return http.StatusForbidden, "only admins can create or edit jobs that use a custom folder for output files" + a.adminExecutorsText()
 		}
 		if (existing == nil || existing.Team != job.Team) && accessLevels[a.teams[job.Team]] < levelManage {
 			return http.StatusForbidden, "choose a team where you can manage jobs"
@@ -355,7 +366,8 @@ func (h *HTTPTransport) teamDeleteHandler(c *gin.Context) {
 	renderJSON(c, http.StatusOK, gin.H{"id": name})
 }
 
-// accessOptionsHandler returns the names that can be used in the access list of a job.
+// accessOptionsHandler returns what forms need: the names that can be used in the access list
+// of a job, and the limits of executors and passwords.
 func (h *HTTPTransport) accessOptionsHandler(c *gin.Context) {
 	users, err := h.agent.Store.GetUsers(c.Request.Context())
 	if err != nil {
@@ -367,10 +379,17 @@ func (h *HTTPTransport) accessOptionsHandler(c *gin.Context) {
 		h.renderUserError(c, err)
 		return
 	}
+	settings, err := h.agent.securitySettings(c.Request.Context())
+	if err != nil {
+		h.renderUserError(c, err)
+		return
+	}
 	res := struct {
-		Users []string `json:"users"`
-		Teams []string `json:"teams"`
-	}{[]string{}, []string{}}
+		Users             []string `json:"users"`
+		Teams             []string `json:"teams"`
+		AdminExecutors    []string `json:"admin_executors"`
+		MinPasswordLength uint32   `json:"min_password_length"`
+	}{[]string{}, []string{}, append([]string{}, settings.AdminExecutors...), settings.MinPasswordLength}
 	for _, u := range users {
 		res.Users = append(res.Users, u.Username)
 	}
@@ -399,7 +418,12 @@ func (h *HTTPTransport) myPasswordHandler(c *gin.Context) {
 	if _, ok := h.checkPassword(c, username, req.CurrentPassword, http.StatusForbidden, "the current password is wrong"); !ok {
 		return
 	}
-	hash, err := hashPassword(req.NewPassword)
+	settings, err := h.agent.securitySettings(c.Request.Context())
+	if err != nil {
+		h.renderUserError(c, err)
+		return
+	}
+	hash, err := hashPassword(req.NewPassword, settings.MinPasswordLength)
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -418,7 +442,7 @@ func (h *HTTPTransport) myPasswordHandler(c *gin.Context) {
 			return
 		}
 	}
-	renderJSON(c, http.StatusOK, gin.H{"token": newSessionToken(user, time.Now().Add(sessionTTL))})
+	renderJSON(c, http.StatusOK, gin.H{"token": newSessionToken(user, sessionExpiry(settings))})
 }
 
 func (h *HTTPTransport) logoutAllHandler(c *gin.Context) {

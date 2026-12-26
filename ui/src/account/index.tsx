@@ -4,6 +4,7 @@ import { Button, Card, CardContent, Typography } from '@mui/material';
 import AccountIcon from '@mui/icons-material/ManageAccounts';
 import { PageContainer, PageHeader } from '../layout/Page';
 import { apiUrl, httpClient } from '../dataProvider';
+import { useAccess } from '../access';
 
 const validate = (values: any) =>
     values.new_password && values.new_password !== values.repeat ? { repeat: 'The passwords are different' } : {};
@@ -11,6 +12,7 @@ const validate = (values: any) =>
 const Account = () => {
     const notify = useNotify();
     const logout = useLogout();
+    const access = useAccess();
     const [changes, setChanges] = useState(0);
 
     const changePassword = ({ current_password, new_password }: any) =>
@@ -53,7 +55,7 @@ const Account = () => {
                         source="new_password"
                         autoComplete="new-password"
                         validate={required()}
-                        helperText="At least 8 characters"
+                        helperText={`At least ${access?.min_password_length ?? 8} characters`}
                         fullWidth
                     />
                     <PasswordInput source="repeat" label="Repeat new password" autoComplete="new-password" validate={required()} fullWidth />

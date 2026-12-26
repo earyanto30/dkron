@@ -13,6 +13,10 @@ export const levelChoices = [
     { id: 'manage', name: 'Can manage' },
 ];
 
+export const executorChoices = [
+    'shell', 'http', 'docker', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
+];
+
 let cached: { me: Promise<Me>; at: number } | undefined;
 
 export const forgetMe = () => {
@@ -38,7 +42,13 @@ export const canUseJob = (record: any, action: 'view' | 'run' | 'manage' | 'edit
 
 // Returns undefined while loading, and always when authentication is disabled.
 export const useAccess = () => {
-    const [access, setAccess] = useState<{ me: Me; users: string[]; teams: string[] }>();
+    const [access, setAccess] = useState<{
+        me: Me;
+        users: string[];
+        teams: string[];
+        admin_executors: string[];
+        min_password_length: number;
+    }>();
     useEffect(() => {
         if (!window.DKRON_ACL_ENABLED) return;
         Promise.all([getMe(), httpClient(`${apiUrl}/access-options`)]).then(

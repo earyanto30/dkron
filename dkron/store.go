@@ -34,6 +34,7 @@ const (
 	auditPrefix      = "audit"
 
 	notificationSettingsKey = "settings:notifications"
+	securitySettingsKey     = "settings:security"
 )
 
 var (
@@ -1188,7 +1189,34 @@ func checkNotLastAdminTx(tx *buntdb.Tx, user *dkronpb.User) error {
 
 // SetNotificationSettings stores the notification settings.
 func (s *Store) SetNotificationSettings(ctx context.Context, settings *dkronpb.NotificationSettings) error {
-	_, span := s.tracer.Start(ctx, "buntdb.set.notification_settings")
+	return s.setSettings(ctx, notificationSettingsKey, settings)
+}
+
+// GetNotificationSettings returns the notification settings, or nil if they were never saved.
+func (s *Store) GetNotificationSettings(ctx context.Context) (*dkronpb.NotificationSettings, error) {
+	settings := &dkronpb.NotificationSettings{}
+	if found, err := s.getSettings(ctx, notificationSettingsKey, settings); !found || err != nil {
+		return nil, err
+	}
+	return settings, nil
+}
+
+// SetSecuritySettings stores the security settings.
+func (s *Store) SetSecuritySettings(ctx context.Context, settings *dkronpb.SecuritySettings) error {
+	return s.setSettings(ctx, securitySettingsKey, settings)
+}
+
+// GetSecuritySettings returns the security settings, or nil if they were never saved.
+func (s *Store) GetSecuritySettings(ctx context.Context) (*dkronpb.SecuritySettings, error) {
+	settings := &dkronpb.SecuritySettings{}
+	if found, err := s.getSettings(ctx, securitySettingsKey, settings); !found || err != nil {
+		return nil, err
+	}
+	return settings, nil
+}
+
+func (s *Store) setSettings(ctx context.Context, key string, settings any) error {
+	_, span := s.tracer.Start(ctx, "buntdb.set.settings")
 	defer span.End()
 
 	b, err := json.Marshal(settings)
@@ -1196,29 +1224,27 @@ func (s *Store) SetNotificationSettings(ctx context.Context, settings *dkronpb.N
 		return err
 	}
 	return s.db.Update(func(tx *buntdb.Tx) error {
-		_, _, err := tx.Set(notificationSettingsKey, string(b), nil)
+		_, _, err := tx.Set(key, string(b), nil)
 		return err
 	})
 }
 
-// GetNotificationSettings returns the notification settings, or nil if they were never saved.
-func (s *Store) GetNotificationSettings(ctx context.Context) (*dkronpb.NotificationSettings, error) {
-	_, span := s.tracer.Start(ctx, "buntdb.get.notification_settings")
+func (s *Store) getSettings(ctx context.Context, key string, settings any) (bool, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.settings")
 	defer span.End()
 
 	var item string
 	err := s.db.View(func(tx *buntdb.Tx) (err error) {
-		item, err = tx.Get(notificationSettingsKey)
+		item, err = tx.Get(key)
 		return err
 	})
 	if err == buntdb.ErrNotFound {
-		return nil, nil
+		return false, nil
 	}
 	if err != nil {
-		return nil, err
+		return false, err
 	}
-	settings := &dkronpb.NotificationSettings{}
-	return settings, json.Unmarshal([]byte(item), settings)
+	return true, json.Unmarshal([]byte(item), settings)
 }
 
 // removeUserAccessTx removes a user from teams and jobs, so that a new user with the same

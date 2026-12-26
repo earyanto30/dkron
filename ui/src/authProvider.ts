@@ -48,7 +48,7 @@ const authProvider: AuthProvider = {
             if (action === 'delete') return canUseJob(record, 'manage');
         }
         if (me.role === 'admin') return true;
-        if (['users', 'teams', 'audit', 'notifications'].includes(resource)) return false;
+        if (['users', 'teams', 'audit', 'notifications', 'security'].includes(resource)) return false;
         return action !== 'create' || managedTeams(me).length > 0;
     },
 };

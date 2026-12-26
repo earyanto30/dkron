@@ -186,6 +186,16 @@ message DeleteTeamRequest {
   string name = 1;
 }
 
+message SecuritySettings {
+  uint32 session_hours = 1;
+  // max_login_failures blocks an address after these wrong passwords of a user.
+  uint32 max_login_failures = 2;
+  uint32 login_block_minutes = 3;
+  uint32 min_password_length = 4;
+  // admin_executors can only be used in jobs written by admins.
+  repeated string admin_executors = 5;
+}
+
 message AuditEvent {
   google.protobuf.Timestamp time = 1;
   string username = 2;
@@ -251,4 +261,7 @@ service Dkron {
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc AddAuditEvent(AuditEvent) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc SetSecuritySettings(SecuritySettings) returns (google.protobuf.Empty);
 }

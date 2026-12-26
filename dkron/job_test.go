@@ -520,6 +520,7 @@ func (m *gRPCClientMock) DeleteUser(username string) error        { return nil }
 func (m *gRPCClientMock) SetNotificationSettings(settings *proto.NotificationSettings) error {
 	return nil
 }
-func (m *gRPCClientMock) SetTeam(req *proto.SetTeamRequest) error     { return nil }
-func (m *gRPCClientMock) DeleteTeam(name string) error                { return nil }
-func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error { return nil }
+func (m *gRPCClientMock) SetTeam(req *proto.SetTeamRequest) error                    { return nil }
+func (m *gRPCClientMock) DeleteTeam(name string) error                               { return nil }
+func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error                { return nil }
+func (m *gRPCClientMock) SetSecuritySettings(settings *proto.SecuritySettings) error { return nil }

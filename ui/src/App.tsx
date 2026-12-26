@@ -8,6 +8,7 @@ import users from './users';
 import notifications from './notifications';
 import teams from './teams';
 import audit from './audit';
+import security from './security';
 import Account from './account';
 import { BusyList } from './executions/BusyList';
 import { Layout } from './layout';
@@ -48,6 +49,7 @@ export const App = () => <Admin
     <Resource name="notifications" {...notifications} />
     {window.DKRON_ACL_ENABLED ? <Resource name="teams" {...teams} /> : null}
     {window.DKRON_ACL_ENABLED ? <Resource name="users" {...users} /> : null}
+    {window.DKRON_ACL_ENABLED ? <Resource name="security" {...security} /> : null}
     {window.DKRON_ACL_ENABLED ? <Resource name="audit" {...audit} /> : null}
     <CustomRoutes>
         <Route path="/settings" element={<Settings />} />

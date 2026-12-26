@@ -179,7 +179,7 @@ func (a *Agent) Start() error {
 	a.logger = log
 
 	if a.config.Auth && a.config.AuthAdminPassword != "" {
-		if _, err := hashPassword(a.config.AuthAdminPassword); err != nil {
+		if _, err := hashPassword(a.config.AuthAdminPassword, minPasswordLength); err != nil {
 			return fmt.Errorf("agent: invalid auth-admin-password: %w", err)
 		}
 	}

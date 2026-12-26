@@ -12,11 +12,14 @@ import {
 } from 'react-admin';
 import PeopleIcon from '@mui/icons-material/People';
 import { PageContainer, PageHeader } from '../layout/Page';
+import { useAccess } from '../access';
 
 const roles = [
     { id: 'user', name: 'User: only the jobs of their teams, or shared with them' },
     { id: 'admin', name: 'Admin: all jobs, users, teams and the cluster' },
 ];
+
+const PasswordHelp = () => <>At least {useAccess()?.min_password_length ?? 8} characters</>;
 
 const RoleInput = () => (
     <SelectInput source="role" choices={roles} validate={required()} fullWidth />
@@ -48,7 +51,7 @@ const UserCreate = () => (
                     source="password"
                     validate={required()}
                     autoComplete="new-password"
-                    helperText="At least 8 characters"
+                    helperText={<PasswordHelp />}
                     fullWidth
                 />
                 <RoleInput />

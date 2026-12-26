@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Only admins can write jobs with the shell and docker executors when login is enabled
 - Limit failed logins, let users change their password and close their sessions, and keep an audit log
 - Add mutual TLS between nodes
+- Add a page to change the login rules and the executors only for admins
 - Add Docker executor
 - Add Telegram notifications, and a page to configure Telegram and email
 

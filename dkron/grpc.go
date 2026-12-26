@@ -545,3 +545,13 @@ func (grpcs *GRPCServer) AddAuditEvent(ctx context.Context, event *typesv1.Audit
 	}
 	return new(emptypb.Empty), nil
 }
+
+// SetSecuritySettings stores the security settings in the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) SetSecuritySettings(ctx context.Context, settings *typesv1.SecuritySettings) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "set_security_settings"}, time.Now())
+	if err := grpcs.agent.applyCommand(SetSecuritySettingsType, settings); err != nil {
+		return nil, err
+	}
+	return new(emptypb.Empty), nil
+}

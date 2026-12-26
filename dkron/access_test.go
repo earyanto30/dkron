@@ -204,7 +204,7 @@ func TestAccessTeams(t *testing.T) {
 	assert.JSONEq(t, `{"id":"x","name":"x","members":[{"username":"alice","level":"run"}]}`,
 		c.want(200, admin, "PUT", "/v1/teams/x", `{"members":[{"username":"alice","level":"run"}]}`))
 	assert.JSONEq(t, `{"username":"alice","role":"user","teams":{"x":"run"}}`, c.want(200, alice, "GET", "/v1/me", ""))
-	assert.JSONEq(t, `{"users":["admin","alice"],"teams":["x"]}`, c.want(200, alice, "GET", "/v1/access-options", ""))
+	assert.JSONEq(t, `{"users":["admin","alice"],"teams":["x"],"admin_executors":["shell","docker"],"min_password_length":8}`, c.want(200, alice, "GET", "/v1/access-options", ""))
 }
 
 func TestAccessOwnAccount(t *testing.T) {
@@ -230,7 +230,7 @@ func TestAccessOwnAccount(t *testing.T) {
 
 func TestAccessLoginLimit(t *testing.T) {
 	c := setupAuthTest(t)
-	for i := 0; i < maxLoginFailures; i++ {
+	for i := 0; i < 10; i++ {
 		code, _ := c.login("admin", "wrong-password")
 		require.Equal(t, http.StatusUnauthorized, code)
 	}

@@ -183,6 +183,8 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 		v1.DELETE("/teams/:team", h.teamDeleteHandler)
 		v1.GET("/access-options", h.accessOptionsHandler)
 		v1.GET("/audit", h.auditHandler)
+		v1.GET("/security", h.securityGetHandler)
+		v1.PUT("/security", h.securitySetHandler)
 		v1.GET("/me", h.meHandler)
 		v1.POST("/me/password", h.myPasswordHandler)
 		v1.POST("/me/logout-all", h.logoutAllHandler)

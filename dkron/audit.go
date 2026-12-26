@@ -15,9 +15,6 @@ import (
 const (
 	// maxAuditEvents to maintain in the storage. All of them are also written to the log.
 	maxAuditEvents = 5000
-
-	maxLoginFailures = 10
-	loginBlockTime   = 15 * time.Minute
 )
 
 // auditActions names the changes made with each route. The route is used for the others.
@@ -36,6 +33,7 @@ var auditActions = map[string]string{
 	"POST /v1/me/password":              "account.password",
 	"POST /v1/me/logout-all":            "account.logout_all",
 	"PUT /v1/notifications":             "notifications.update",
+	"PUT /v1/security":                  "security.update",
 	"POST /v1/notifications/:type/test": "notifications.test",
 	"POST /v1/pause":                    "cluster.pause",
 	"POST /v1/unpause":                  "cluster.unpause",
@@ -116,7 +114,7 @@ type loginAttempts struct {
 
 // begin counts an attempt before checking the password, so that parallel ones can't
 // avoid the limit. It returns how long to wait if there were too many.
-func (l *loginLimiter) begin(key string) time.Duration {
+func (l *loginLimiter) begin(key string, maxFailures int, blockTime time.Duration) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
@@ -135,11 +133,11 @@ func (l *loginLimiter) begin(key string) time.Duration {
 		a = &loginAttempts{}
 		l.attempts[key] = a
 	}
-	if a.count >= maxLoginFailures {
+	if a.count >= maxFailures {
 		return a.until.Sub(now)
 	}
 	a.count++
-	a.until = now.Add(loginBlockTime)
+	a.until = now.Add(blockTime)
 	return 0
 }
 

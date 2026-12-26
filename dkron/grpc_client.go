@@ -42,6 +42,7 @@ type DkronGRPCClient interface {
 	SetTeam(req *typesv1.SetTeamRequest) error
 	DeleteTeam(name string) error
 	AddAuditEvent(event *typesv1.AuditEvent) error
+	SetSecuritySettings(settings *typesv1.SecuritySettings) error
 }
 
 // GRPCClient is the local implementation of the DkronGRPCClient interface.
@@ -750,6 +751,14 @@ func (grpcc *GRPCClient) DeleteTeam(name string) error {
 func (grpcc *GRPCClient) AddAuditEvent(event *typesv1.AuditEvent) error {
 	return grpcc.callLeader("AddAuditEvent", func(ctx context.Context, d typesv1.DkronClient) error {
 		_, err := d.AddAuditEvent(ctx, event)
+		return err
+	})
+}
+
+// SetSecuritySettings calls the leader to store the security settings
+func (grpcc *GRPCClient) SetSecuritySettings(settings *typesv1.SecuritySettings) error {
+	return grpcc.callLeader("SetSecuritySettings", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.SetSecuritySettings(ctx, settings)
 		return err
 	})
 }

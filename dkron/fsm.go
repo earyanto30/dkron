@@ -37,6 +37,8 @@ const (
 	DeleteTeamType
 	// AddAuditEventType is the command used to record a change made by a user.
 	AddAuditEventType
+	// SetSecuritySettingsType is the command used to store the security settings.
+	SetSecuritySettingsType
 )
 
 // LogApplier is the definition of a function that can apply a Raft log
@@ -95,6 +97,8 @@ func (d *dkronFSM) Apply(l *raft.Log) interface{} {
 		return d.applyDeleteTeam(ctx, buf[1:])
 	case AddAuditEventType:
 		return d.applyAddAuditEvent(ctx, buf[1:], l.Index)
+	case SetSecuritySettingsType:
+		return d.applySetSecuritySettings(ctx, buf[1:])
 	}
 
 	// Check enterprise only message types.
@@ -220,6 +224,14 @@ func (d *dkronFSM) applyAddAuditEvent(ctx context.Context, buf []byte, index uin
 		return err
 	}
 	return d.store.AddAuditEvent(ctx, index, &event)
+}
+
+func (d *dkronFSM) applySetSecuritySettings(ctx context.Context, buf []byte) interface{} {
+	var settings dkronpb.SecuritySettings
+	if err := proto.Unmarshal(buf, &settings); err != nil {
+		return err
+	}
+	return d.store.SetSecuritySettings(ctx, &settings)
 }
 
 // Snapshot returns a snapshot of the key-value store. We wrap

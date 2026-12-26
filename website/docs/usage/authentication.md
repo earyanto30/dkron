@@ -16,7 +16,7 @@ auth: true
 export DKRON_AUTH_ADMIN_PASSWORD='a-long-password'
 ```
 
-The first time the cluster starts without users, the leader creates a user called `admin` with that password. After that the option is ignored: change the password from the **Users** page of the web UI. Passwords must have between 8 and 72 bytes.
+The first time the cluster starts without users, the leader creates a user called `admin` with that password. After that the option is ignored: change the password from the **Users** page of the web UI. Passwords must have between 8 and 72 bytes, admins can [raise the minimum](#security-settings).
 
 There is no password reset, so keep a second admin user in case you lose the password of the first one.
 
@@ -57,7 +57,7 @@ Everything else about a job without access is hidden: it isn't in lists, executi
 
 ### Executors only for admins
 
-Jobs with the `shell` and `docker` executors can take control of the nodes, so only admins can create or edit them. The same applies to the `log_dir` option of the `files` processor. Other users can still run, disable or delete these jobs if they have access.
+Jobs with the `shell` and `docker` executors can take control of the nodes, so by default only admins can create or edit them. Admins can change this list of executors in the **Security** page. The same applies to the `log_dir` option of the `files` processor. Other users can still run, disable or delete these jobs if they have access.
 
 :::caution
 Other executors also act from your nodes. For example, `http` can call internal services that users can't reach by themselves. Whoever can view a job sees its configuration, including the passwords in it.
@@ -67,15 +67,29 @@ Other executors also act from your nodes. For example, `http` can call internal 
 
 Users change their password and close all their sessions in **My account**.
 
-After 10 wrong passwords for a user from the same address, that address can't log in as that user for 15 minutes. Each server counts its own attempts.
+After 10 wrong passwords for a user from the same address, that address can't log in as that user for 15 minutes. Admins can [change these limits](#security-settings). Each server counts its own attempts.
 
 The **Audit log** page shows admins who logged in, and who changed, ran or deleted what. It keeps the last 5000 events. They are also written to the log of the server with the message `audit: Change by user`, send that log elsewhere to keep more.
 
 If Dkron is behind a reverse proxy set `trusted-proxies` to its address. Otherwise all the users share the address of the proxy.
 
+## Security settings
+
+Admins change these in the **Security** page, or with `PUT /v1/security`. They apply to the whole cluster without a restart.
+
+| Setting | Default | Limits |
+|---------|---------|--------|
+| Session length, for new logins | 24 hours | 1 to 720 |
+| Wrong passwords allowed | 10 | 3 to 100 |
+| Block time | 15 minutes | 1 to 1440 |
+| Minimum length of new passwords | 8 | 8 to 72 |
+| Executors only for admins | `shell`, `docker` | |
+
+The page also shows if the server that answers protects its [connections with other nodes](#protect-the-connections-between-nodes), and when its certificate expires. Those options are read only, because nodes need them to start and to reach each other.
+
 ## Use the API
 
-Log in to get a token, and send it in the `Authorization` header. Tokens last 24 hours. Changing the password of a user or deleting it revokes its tokens.
+Log in to get a token, and send it in the `Authorization` header. Tokens last 24 hours by default. Changing the password of a user or deleting it revokes its tokens.
 
 ```bash
 TOKEN=$(curl -s localhost:8080/v1/login \

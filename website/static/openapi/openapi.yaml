@@ -798,6 +798,41 @@ paths:
             application/json:
               schema:
                 {type: object, properties: {users: {type: array, items: {type: string}}, teams: {type: array, items: {type: string}}}}
+  /security:
+    get:
+      tags:
+        - users
+      description: |
+        Get the security settings. Requires the admin role.
+      operationId: getSecuritySettings
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/security_settings'
+    put:
+      tags:
+        - users
+      description: |
+        Replace the security settings. Requires the admin role.
+      operationId: setSecuritySettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/security_settings'
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/security_settings'
+        "400":
+          description: Invalid settings
   /audit:
     get:
       tags:
@@ -1004,6 +1039,24 @@ paths:
           description: Internal error
 components:
   schemas:
+    security_settings:
+      type: object
+      required: [session_hours, max_login_failures, login_block_minutes, min_password_length]
+      properties:
+        session_hours: {type: integer, minimum: 1, maximum: 720}
+        max_login_failures: {type: integer, minimum: 3, maximum: 100}
+        login_block_minutes: {type: integer, minimum: 1, maximum: 1440}
+        min_password_length: {type: integer, minimum: 8, maximum: 72}
+        admin_executors: {type: array, items: {type: string}}
+        node:
+          type: object
+          readOnly: true
+          properties:
+            name: {type: string}
+            encrypt: {type: boolean}
+            tls: {type: boolean}
+            tls_expires: {type: string, format: date-time}
+            trusted_proxies: {type: array, items: {type: string}}
     team:
       type: object
       properties:
