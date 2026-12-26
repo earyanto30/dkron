@@ -1,5 +1,4 @@
 import {
-  CanAccess,
   Datagrid,
   TextField,
   NumberField,
@@ -32,6 +31,7 @@ import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import { Box, Card, CardContent, Typography, Chip, Tooltip } from "@mui/material";
 import { useState } from "react";
 import { apiUrl, httpClient } from "../dataProvider";
+import { canUseJob } from "../access";
 import JobDependencyDiagram from "./JobDependencyDiagram";
 import { pagePadding } from "../layout/Page";
 
@@ -222,10 +222,8 @@ const JobHeader = () => {
           <StatusChip />
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, ml: { sm: 0.5 } }}>
-          <CanAccess resource="jobs" action="edit">
-            <RunButton />
-            <ToggleButton />
-          </CanAccess>
+          {canUseJob(record, "run") && <RunButton />}
+          {canUseJob(record, "manage") && <ToggleButton />}
           <EditButton />
           <DeleteButton mutationMode="pessimistic" />
         </Box>
@@ -371,12 +369,16 @@ const JobShow = (props: any) => (
               <Labeled label="Parent Job">
                 <TextField source="parent_job" emptyText="None" />
               </Labeled>
+              <Labeled label="Team">
+                <TextField source="team" emptyText="None" />
+              </Labeled>
             </FieldGroup>
 
             <StyledJsonField source="executor_config" label="Executor Config" />
             <StyledJsonField source="tags" label="Tags" />
             <StyledJsonField source="processors" label="Processors" />
             <StyledJsonField source="metadata" label="Metadata" />
+            {window.DKRON_ACL_ENABLED && <StyledJsonField source="access" label="Shared with" />}
           </CardContent>
         </Card>
       </Tab>

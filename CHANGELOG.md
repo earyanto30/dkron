@@ -8,7 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Features
 
-- Add optional username and password login with viewer, operator and admin roles
+- Add optional username and password login
+- Add teams and an access list on each job, to control who can view, run and manage it
+- Only admins can write jobs with the shell and docker executors when login is enabled
+- Limit failed logins, let users change their password and close their sessions, and keep an audit log
+- Add mutual TLS between nodes
 - Add Docker executor
 - Add Telegram notifications, and a page to configure Telegram and email
 

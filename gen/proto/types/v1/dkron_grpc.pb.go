@@ -37,6 +37,9 @@ const (
 	Dkron_SetUser_FullMethodName                 = "/types.v1.Dkron/SetUser"
 	Dkron_DeleteUser_FullMethodName              = "/types.v1.Dkron/DeleteUser"
 	Dkron_SetNotificationSettings_FullMethodName = "/types.v1.Dkron/SetNotificationSettings"
+	Dkron_SetTeam_FullMethodName                 = "/types.v1.Dkron/SetTeam"
+	Dkron_DeleteTeam_FullMethodName              = "/types.v1.Dkron/DeleteTeam"
+	Dkron_AddAuditEvent_FullMethodName           = "/types.v1.Dkron/AddAuditEvent"
 )
 
 // DkronClient is the client API for Dkron service.
@@ -71,6 +74,13 @@ type DkronClient interface {
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetNotificationSettings(ctx context.Context, in *NotificationSettings, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetTeam(ctx context.Context, in *SetTeamRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteTeam(ctx context.Context, in *DeleteTeamRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	AddAuditEvent(ctx context.Context, in *AuditEvent, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type dkronClient struct {
@@ -231,6 +241,36 @@ func (c *dkronClient) SetNotificationSettings(ctx context.Context, in *Notificat
 	return out, nil
 }
 
+func (c *dkronClient) SetTeam(ctx context.Context, in *SetTeamRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_SetTeam_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) DeleteTeam(ctx context.Context, in *DeleteTeamRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_DeleteTeam_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) AddAuditEvent(ctx context.Context, in *AuditEvent, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_AddAuditEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DkronServer is the server API for Dkron service.
 // All implementations must embed UnimplementedDkronServer
 // for forward compatibility.
@@ -263,6 +303,13 @@ type DkronServer interface {
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetNotificationSettings(context.Context, *NotificationSettings) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetTeam(context.Context, *SetTeamRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteTeam(context.Context, *DeleteTeamRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	AddAuditEvent(context.Context, *AuditEvent) (*emptypb.Empty, error)
 	mustEmbedUnimplementedDkronServer()
 }
 
@@ -317,6 +364,15 @@ func (UnimplementedDkronServer) DeleteUser(context.Context, *DeleteUserRequest) 
 }
 func (UnimplementedDkronServer) SetNotificationSettings(context.Context, *NotificationSettings) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetNotificationSettings not implemented")
+}
+func (UnimplementedDkronServer) SetTeam(context.Context, *SetTeamRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetTeam not implemented")
+}
+func (UnimplementedDkronServer) DeleteTeam(context.Context, *DeleteTeamRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteTeam not implemented")
+}
+func (UnimplementedDkronServer) AddAuditEvent(context.Context, *AuditEvent) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddAuditEvent not implemented")
 }
 func (UnimplementedDkronServer) mustEmbedUnimplementedDkronServer() {}
 func (UnimplementedDkronServer) testEmbeddedByValue()               {}
@@ -609,6 +665,60 @@ func _Dkron_SetNotificationSettings_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Dkron_SetTeam_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetTeamRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).SetTeam(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_SetTeam_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).SetTeam(ctx, req.(*SetTeamRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_DeleteTeam_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTeamRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).DeleteTeam(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_DeleteTeam_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).DeleteTeam(ctx, req.(*DeleteTeamRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_AddAuditEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AuditEvent)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).AddAuditEvent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_AddAuditEvent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).AddAuditEvent(ctx, req.(*AuditEvent))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Dkron_ServiceDesc is the grpc.ServiceDesc for Dkron service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -675,6 +785,18 @@ var Dkron_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetNotificationSettings",
 			Handler:    _Dkron_SetNotificationSettings_Handler,
+		},
+		{
+			MethodName: "SetTeam",
+			Handler:    _Dkron_SetTeam_Handler,
+		},
+		{
+			MethodName: "DeleteTeam",
+			Handler:    _Dkron_DeleteTeam_Handler,
+		},
+		{
+			MethodName: "AddAuditEvent",
+			Handler:    _Dkron_AddAuditEvent_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -6,6 +6,9 @@ import { createHashHistory } from "history";
 import jobs from './jobs';
 import users from './users';
 import notifications from './notifications';
+import teams from './teams';
+import audit from './audit';
+import Account from './account';
 import { BusyList } from './executions/BusyList';
 import { Layout } from './layout';
 import dataProvider from './dataProvider';
@@ -43,8 +46,11 @@ export const App = () => <Admin
     <Resource name="executions" />
     <Resource name="members" />
     <Resource name="notifications" {...notifications} />
+    {window.DKRON_ACL_ENABLED ? <Resource name="teams" {...teams} /> : null}
     {window.DKRON_ACL_ENABLED ? <Resource name="users" {...users} /> : null}
+    {window.DKRON_ACL_ENABLED ? <Resource name="audit" {...audit} /> : null}
     <CustomRoutes>
         <Route path="/settings" element={<Settings />} />
+        <Route path="/account" element={<Account />} />
     </CustomRoutes>
 </Admin>;

@@ -36,9 +36,12 @@ type DkronGRPCClient interface {
 	GetActiveExecutions(string) ([]*typesv1.Execution, error)
 	SetExecution(execution *typesv1.Execution) error
 	AgentRun(addr string, job *typesv1.Job, execution *typesv1.Execution) error
-	SetUser(user *typesv1.User, create bool) error
+	SetUser(req *typesv1.SetUserRequest) error
 	DeleteUser(username string) error
 	SetNotificationSettings(settings *typesv1.NotificationSettings) error
+	SetTeam(req *typesv1.SetTeamRequest) error
+	DeleteTeam(name string) error
+	AddAuditEvent(event *typesv1.AuditEvent) error
 }
 
 // GRPCClient is the local implementation of the DkronGRPCClient interface.
@@ -685,59 +688,68 @@ func (grpcc *GRPCClient) agentRunAttempt(addr string, job *typesv1.Job, executio
 	}
 }
 
-// SetUser calls the leader to create or update the user
-func (grpcc *GRPCClient) SetUser(user *typesv1.User, create bool) error {
+// callLeader connects to the leader to make a call.
+func (grpcc *GRPCClient) callLeader(method string, call func(context.Context, typesv1.DkronClient) error) error {
 	addr := grpcc.agent.Leader()
 
 	// Initiate a connection with the server
 	conn, err := grpcc.Connect(string(addr))
 	if err != nil {
 		grpcc.logger.WithError(err).WithFields(logrus.Fields{
-			"method":      "SetUser",
+			"method":      method,
 			"server_addr": addr,
 		}).Error("grpc: error dialing.")
 		return err
 	}
 	defer conn.Close()
 
-	_, err = typesv1.NewDkronClient(conn).SetUser(context.Background(), &typesv1.SetUserRequest{User: user, Create: create})
-	return err
+	return call(context.Background(), typesv1.NewDkronClient(conn))
+}
+
+// SetUser calls the leader to create or update the user
+func (grpcc *GRPCClient) SetUser(req *typesv1.SetUserRequest) error {
+	return grpcc.callLeader("SetUser", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.SetUser(ctx, req)
+		return err
+	})
 }
 
 // DeleteUser calls the leader to delete the user
 func (grpcc *GRPCClient) DeleteUser(username string) error {
-	addr := grpcc.agent.Leader()
-
-	// Initiate a connection with the server
-	conn, err := grpcc.Connect(string(addr))
-	if err != nil {
-		grpcc.logger.WithError(err).WithFields(logrus.Fields{
-			"method":      "DeleteUser",
-			"server_addr": addr,
-		}).Error("grpc: error dialing.")
+	return grpcc.callLeader("DeleteUser", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.DeleteUser(ctx, &typesv1.DeleteUserRequest{Username: username})
 		return err
-	}
-	defer conn.Close()
-
-	_, err = typesv1.NewDkronClient(conn).DeleteUser(context.Background(), &typesv1.DeleteUserRequest{Username: username})
-	return err
+	})
 }
 
 // SetNotificationSettings calls the leader to store the notification settings
 func (grpcc *GRPCClient) SetNotificationSettings(settings *typesv1.NotificationSettings) error {
-	addr := grpcc.agent.Leader()
-
-	// Initiate a connection with the server
-	conn, err := grpcc.Connect(string(addr))
-	if err != nil {
-		grpcc.logger.WithError(err).WithFields(logrus.Fields{
-			"method":      "SetNotificationSettings",
-			"server_addr": addr,
-		}).Error("grpc: error dialing.")
+	return grpcc.callLeader("SetNotificationSettings", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.SetNotificationSettings(ctx, settings)
 		return err
-	}
-	defer conn.Close()
+	})
+}
 
-	_, err = typesv1.NewDkronClient(conn).SetNotificationSettings(context.Background(), settings)
-	return err
+// SetTeam calls the leader to create or update the team
+func (grpcc *GRPCClient) SetTeam(req *typesv1.SetTeamRequest) error {
+	return grpcc.callLeader("SetTeam", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.SetTeam(ctx, req)
+		return err
+	})
+}
+
+// DeleteTeam calls the leader to delete the team
+func (grpcc *GRPCClient) DeleteTeam(name string) error {
+	return grpcc.callLeader("DeleteTeam", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.DeleteTeam(ctx, &typesv1.DeleteTeamRequest{Name: name})
+		return err
+	})
+}
+
+// AddAuditEvent calls the leader to record a change made by a user
+func (grpcc *GRPCClient) AddAuditEvent(event *typesv1.AuditEvent) error {
+	return grpcc.callLeader("AddAuditEvent", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.AddAuditEvent(ctx, event)
+		return err
+	})
 }

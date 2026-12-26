@@ -199,6 +199,15 @@ type Config struct {
 
 	// AuthAdminPassword is the password of the "admin" user created when the cluster has no users.
 	AuthAdminPassword string `mapstructure:"auth-admin-password"`
+
+	// TrustedProxies are the addresses of the reverse proxies that can tell the client address.
+	TrustedProxies []string `mapstructure:"trusted-proxies"`
+
+	// TLSCAFile, TLSCertFile and TLSKeyFile protect the RPC port of the nodes. Every node
+	// needs a certificate signed by the CA.
+	TLSCAFile   string `mapstructure:"tls-ca-file"`
+	TLSCertFile string `mapstructure:"tls-cert-file"`
+	TLSKeyFile  string `mapstructure:"tls-key-file"`
 }
 
 // DefaultBindPort is the default port that dkron will use for Serf communication
@@ -366,6 +375,16 @@ Format there: https://golang.org/pkg/time/#ParseDuration`)
 	cmdFlags.String("auth-admin-password", "",
 		`Password for the initial "admin" user, created only when the cluster has no users. 
 Prefer the DKRON_AUTH_ADMIN_PASSWORD environment variable, flags are visible in the process list`)
+	cmdFlags.StringSlice("trusted-proxies", []string{},
+		"IP addresses or CIDRs of the reverse proxies allowed to set the client address with X-Forwarded-For")
+
+	// TLS between nodes
+	cmdFlags.String("tls-ca-file", "",
+		"CA certificate that signs the certificates of the nodes. Enables TLS on the RPC port, set it on every node")
+	cmdFlags.String("tls-cert-file", "",
+		`Certificate of this node, it must be valid for the DNS name "dkron"`)
+	cmdFlags.String("tls-key-file", "",
+		"Private key of the certificate of this node")
 
 	return cmdFlags
 }

@@ -14,9 +14,8 @@ import PeopleIcon from '@mui/icons-material/People';
 import { PageContainer, PageHeader } from '../layout/Page';
 
 const roles = [
-    { id: 'viewer', name: 'Viewer: read only' },
-    { id: 'operator', name: 'Operator: manage and run jobs' },
-    { id: 'admin', name: 'Admin: also manage users and the cluster' },
+    { id: 'user', name: 'User: only the jobs of their teams, or shared with them' },
+    { id: 'admin', name: 'Admin: all jobs, users, teams and the cluster' },
 ];
 
 const RoleInput = () => (

@@ -11,7 +11,6 @@ import {
     BulkDeleteButton,
     BooleanInput,
     Pagination,
-    useCanAccess,
     useRecordContext,
 } from 'react-admin';
 import { Fragment } from 'react';
@@ -23,6 +22,7 @@ import EnabledField from "./EnabledField";
 import { styled } from '@mui/material/styles';
 import UpdateIcon from '@mui/icons-material/Update';
 import { PageContainer, PageHeader } from '../layout/Page';
+import { canUseJob } from '../access';
 
 const JobFilter = (props: any) => (
     <Filter {...props}>
@@ -129,7 +129,6 @@ const StyledDatagrid = styled(Datagrid)(({ theme }) => ({
 }));
 
 const JobList = (props: any) => {
-    const { canAccess: canEdit } = useCanAccess({ resource: 'jobs', action: 'edit' });
     return (
         <PageContainer>
             <PageHeader
@@ -184,9 +183,11 @@ const JobList = (props: any) => {
                     },
                 }}
             >
-                <StyledDatagrid rowClick="show" bulkActionButtons={canEdit ? <JobBulkActionButtons /> : false}>
+                <StyledDatagrid rowClick="show" bulkActionButtons={<JobBulkActionButtons />}
+                    isRowSelectable={record => canUseJob(record, 'manage')}>
                     <TextField source="id" cellClassName={classes.idCell} headerClassName={classes.idCell} />
                     <TextField source="displayname" label="Display name" cellClassName={classes.displayNameCell} headerClassName={classes.displayNameCell} />
+                    {window.DKRON_ACL_ENABLED && <TextField source="team" sortable={false} emptyText="-" />}
                     <TextField source="timezone" sortable={false}
                         cellClassName={classes.hiddenOnSmallScreens}
                         headerClassName={classes.hiddenOnSmallScreens} />

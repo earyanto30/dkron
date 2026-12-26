@@ -1,6 +1,7 @@
 import { styled } from '@mui/material/styles';
 import { AppBar, UserMenu, MenuItemLink, Logout, Link } from 'react-admin';
 import { Box, Typography } from '@mui/material';
+import AccountIcon from '@mui/icons-material/ManageAccounts';
 import BookIcon from '@mui/icons-material/Book';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import Clock from './Clock';
@@ -40,6 +41,9 @@ const StyledAppBar = styled(AppBar)({
 
 const CustomUserMenu = (props: any) => (
     <UserMenu {...props}>
+        {window.DKRON_ACL_ENABLED && (
+            <MenuItemLink to="/account" primaryText="My account" leftIcon={<AccountIcon />} />
+        )}
         <MenuItemLink
             to="https://dkron.io/docs/basics/getting-started"
             primaryText='Documentation'

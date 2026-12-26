@@ -515,3 +515,33 @@ func (grpcs *GRPCServer) SetNotificationSettings(ctx context.Context, settings *
 	}
 	return new(emptypb.Empty), nil
 }
+
+// SetTeam creates or updates a team in the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) SetTeam(ctx context.Context, req *typesv1.SetTeamRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "set_team"}, time.Now())
+	if err := grpcs.agent.applyCommand(SetTeamType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
+// DeleteTeam deletes a team from the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) DeleteTeam(ctx context.Context, req *typesv1.DeleteTeamRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "delete_team"}, time.Now())
+	if err := grpcs.agent.applyCommand(DeleteTeamType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
+// AddAuditEvent records a change made by a user.
+// This only works on the leader
+func (grpcs *GRPCServer) AddAuditEvent(ctx context.Context, event *typesv1.AuditEvent) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "add_audit_event"}, time.Now())
+	if err := grpcs.agent.applyCommand(AddAuditEventType, event); err != nil {
+		return nil, err
+	}
+	return new(emptypb.Empty), nil
+}

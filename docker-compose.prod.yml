@@ -17,8 +17,14 @@ services:
       - GODEBUG=netdns=go
       - DKRON_AUTH=true
       - DKRON_AUTH_ADMIN_PASSWORD=${DKRON_AUTH_ADMIN_PASSWORD:?set it in .env}
+      # The nodes only trust each other with these, see scripts/setup-node-security.sh
+      - DKRON_ENCRYPT=${DKRON_ENCRYPT:?run scripts/setup-node-security.sh}
+      - DKRON_TLS_CA_FILE=/etc/dkron/tls/ca.crt
+      - DKRON_TLS_CERT_FILE=/etc/dkron/tls/node.crt
+      - DKRON_TLS_KEY_FILE=/etc/dkron/tls/node.key
     volumes:
       - dkron-data:/var/lib/dkron
+      - ./certs/server:/etc/dkron/tls:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
       interval: 15s
@@ -39,7 +45,13 @@ services:
     restart: unless-stopped
     environment:
       - GODEBUG=netdns=go
+      # The nodes only trust each other with these, see scripts/setup-node-security.sh
+      - DKRON_ENCRYPT=${DKRON_ENCRYPT:?run scripts/setup-node-security.sh}
+      - DKRON_TLS_CA_FILE=/etc/dkron/tls/ca.crt
+      - DKRON_TLS_CERT_FILE=/etc/dkron/tls/node.crt
+      - DKRON_TLS_KEY_FILE=/etc/dkron/tls/node.key
     volumes:
+      - ./certs/agent:/etc/dkron/tls:ro
       # Lets jobs use the docker executor. It gives them full control of the host
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:

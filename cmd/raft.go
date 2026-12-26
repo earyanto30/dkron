@@ -31,7 +31,10 @@ var raftListCmd = &cobra.Command{
 	Long:  ``,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		log := logrus.NewEntry(logrus.New())
-		gc := dkron.NewGRPCClient(nil, nil, log)
+		gc, err := newGRPCClient(log)
+		if err != nil {
+			return err
+		}
 
 		reply, err := gc.RaftGetConfiguration(ip)
 		if err != nil {
@@ -63,7 +66,10 @@ var raftRemovePeerCmd = &cobra.Command{
 	Long:  ``,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		log := logrus.NewEntry(logrus.New())
-		gc := dkron.NewGRPCClient(nil, nil, log)
+		gc, err := newGRPCClient(log)
+		if err != nil {
+			return err
+		}
 
 		if err := gc.RaftRemovePeerByID(ip, peerID); err != nil {
 			return err
@@ -81,5 +87,6 @@ func init() {
 	raftCmd.AddCommand(raftListCmd)
 	raftCmd.AddCommand(raftRemovePeerCmd)
 
+	addTLSFlags(raftCmd)
 	dkronCmd.AddCommand(raftCmd)
 }

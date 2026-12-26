@@ -184,6 +184,10 @@ func (a *Agent) Start() error {
 		}
 	}
 
+	if err := a.setupTLS(); err != nil {
+		return err
+	}
+
 	// Initialize rand with current time
 	rand.Seed(time.Now().UnixNano())
 
@@ -257,7 +261,11 @@ func (a *Agent) Start() error {
 	}
 
 	if a.GRPCClient == nil {
-		a.GRPCClient = NewGRPCClient(nil, a, a.logger)
+		var dialOpt grpc.DialOption
+		if a.TLSConfig != nil {
+			dialOpt = grpc.WithTransportCredentials(credentials.NewTLS(a.TLSConfig))
+		}
+		a.GRPCClient = NewGRPCClient(dialOpt, a, a.logger)
 	}
 
 	tags := a.serf.LocalMember().Tags

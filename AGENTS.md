@@ -64,7 +64,7 @@ make ui
 # Start development cluster with live reload
 docker compose -f docker-compose.dev.yml up
 
-# Start the production setup (needs DKRON_AUTH_ADMIN_PASSWORD in .env)
+# Start the production setup (needs DKRON_AUTH_ADMIN_PASSWORD in .env, and scripts/setup-node-security.sh)
 docker compose up -d --build
 
 # Scale the cluster

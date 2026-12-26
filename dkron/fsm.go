@@ -31,6 +31,12 @@ const (
 	DeleteUserType
 	// SetNotificationSettingsType is the command used to store the notification settings.
 	SetNotificationSettingsType
+	// SetTeamType is the command used to create or update a team.
+	SetTeamType
+	// DeleteTeamType is the command used to delete a team.
+	DeleteTeamType
+	// AddAuditEventType is the command used to record a change made by a user.
+	AddAuditEventType
 )
 
 // LogApplier is the definition of a function that can apply a Raft log
@@ -83,6 +89,12 @@ func (d *dkronFSM) Apply(l *raft.Log) interface{} {
 		return d.applyDeleteUser(ctx, buf[1:])
 	case SetNotificationSettingsType:
 		return d.applySetNotificationSettings(ctx, buf[1:])
+	case SetTeamType:
+		return d.applySetTeam(ctx, buf[1:])
+	case DeleteTeamType:
+		return d.applyDeleteTeam(ctx, buf[1:])
+	case AddAuditEventType:
+		return d.applyAddAuditEvent(ctx, buf[1:], l.Index)
 	}
 
 	// Check enterprise only message types.
@@ -167,7 +179,7 @@ func (d *dkronFSM) applySetUser(ctx context.Context, buf []byte) interface{} {
 	if err := proto.Unmarshal(buf, &req); err != nil {
 		return err
 	}
-	return d.store.SetUser(ctx, req.GetUser(), req.GetCreate())
+	return d.store.SetUser(ctx, &req)
 }
 
 func (d *dkronFSM) applyDeleteUser(ctx context.Context, buf []byte) interface{} {
@@ -184,6 +196,30 @@ func (d *dkronFSM) applySetNotificationSettings(ctx context.Context, buf []byte)
 		return err
 	}
 	return d.store.SetNotificationSettings(ctx, &settings)
+}
+
+func (d *dkronFSM) applySetTeam(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.SetTeamRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.SetTeam(ctx, req.GetTeam(), req.GetCreate())
+}
+
+func (d *dkronFSM) applyDeleteTeam(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.DeleteTeamRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.DeleteTeam(ctx, req.GetName())
+}
+
+func (d *dkronFSM) applyAddAuditEvent(ctx context.Context, buf []byte, index uint64) interface{} {
+	var event dkronpb.AuditEvent
+	if err := proto.Unmarshal(buf, &event); err != nil {
+		return err
+	}
+	return d.store.AddAuditEvent(ctx, index, &event)
 }
 
 // Snapshot returns a snapshot of the key-value store. We wrap

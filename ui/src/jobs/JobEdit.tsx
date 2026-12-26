@@ -25,6 +25,7 @@ import AddTaskIcon from '@mui/icons-material/AddTask';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CodeIcon from '@mui/icons-material/Code';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import LockIcon from '@mui/icons-material/LockOutlined';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import RouteIcon from '@mui/icons-material/Route';
@@ -32,6 +33,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import SettingsIcon from '@mui/icons-material/Settings';
 import TuneIcon from '@mui/icons-material/Tune';
 import {
+    Alert,
     Autocomplete,
     Box,
     Card,
@@ -45,6 +47,8 @@ import {
 import { ProcessorsInput } from './ProcessorsInput';
 import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput';
 import { pagePadding } from '../layout/Page';
+import { AccessInput } from './AccessInput';
+import { canUseJob, useAccess } from '../access';
 
 const executorChoices = [
     'shell', 'http', 'docker', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
@@ -219,12 +223,17 @@ const JobFormHeader = ({ creating }: { creating: boolean }) => {
     );
 };
 
+// Only admins can write jobs that use them, because they run anything on the node
+const adminExecutors = ['shell', 'docker'];
+
 const ExecutorInput = () => {
+    const access = useAccess();
+    const isAdmin = !window.DKRON_ACL_ENABLED || access?.me.role === 'admin';
     const { field, fieldState: { error } } = useInput({ source: 'executor' });
     return (
         <Autocomplete
             freeSolo
-            options={executorChoices}
+            options={isAdmin ? executorChoices : executorChoices.filter(name => !adminExecutors.includes(name))}
             value={field.value || null}
             inputValue={field.value || ''}
             onChange={(_, value) => field.onChange(value ?? '')}
@@ -237,7 +246,9 @@ const ExecutorInput = () => {
                     required
                     label="Executor"
                     error={Boolean(error)}
-                    helperText={error?.message || 'Select a built-in executor or enter a custom plugin name.'}
+                    helperText={error?.message || (isAdmin
+                        ? 'Select a built-in executor or enter a custom plugin name.'
+                        : 'Only admins can use the shell and docker executors.')}
                 />
             )}
         />
@@ -399,6 +410,7 @@ const validateJob = (values: Record<string, any>) => {
 const prepareJobForSave = (values: Record<string, any>) => {
     const job = { ...values };
     delete job[EDITOR_ERRORS_FIELD];
+    delete job.allowed_actions;
     return job;
 };
 
@@ -415,9 +427,22 @@ const defaultValues = {
     timezone: '',
 };
 
-const JobForm = ({ creating }: { creating: boolean }) => (
+const JobForm = ({ creating }: { creating: boolean }) => {
+    const access = useAccess();
+    const record = useRecordContext();
+    if (!canUseJob(record, 'edit')) {
+        return (
+            <Alert severity="info">
+                You can't edit this job. It needs manage access, and only admins can edit jobs
+                that use the shell or docker executors.
+            </Alert>
+        );
+    }
+    if (window.DKRON_ACL_ENABLED && !access) return null;
+    const isAdmin = !access || access.me.role === 'admin';
+    return (
     <SimpleForm
-        defaultValues={creating ? defaultValues : undefined}
+        defaultValues={creating ? { ...defaultValues, executor: isAdmin ? 'shell' : 'http' } : undefined}
         validate={validateJob}
         warnWhenUnsavedChanges
         toolbar={<JobFormToolbar creating={creating} />}
@@ -471,6 +496,16 @@ const JobForm = ({ creating }: { creating: boolean }) => (
                 />
             </FieldGrid>
         </SectionCard>
+
+        {access && (
+            <SectionCard
+                icon={LockIcon}
+                title="Access"
+                description="Who can see this job and what they can do with it. Admins can always do everything."
+            >
+                <AccessInput access={access} />
+            </SectionCard>
+        )}
 
         <SectionCard
             icon={ScheduleIcon}
@@ -575,7 +610,8 @@ const JobForm = ({ creating }: { creating: boolean }) => (
             </Typography>
         </Stack>
     </SimpleForm>
-);
+    );
+};
 
 export const JobEdit = () => (
     <Edit

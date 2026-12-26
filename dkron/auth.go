@@ -15,17 +15,16 @@ import (
 
 	typesv1 "github.com/distribworks/dkron/v4/gen/proto/types/v1"
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 const (
-	// RoleViewer can read everything except users.
-	RoleViewer = "viewer"
-	// RoleOperator can also create, change, run and delete jobs.
-	RoleOperator = "operator"
-	// RoleAdmin can also manage users and the cluster.
+	// RoleUser can only see and use the jobs its teams, or the jobs themselves, give access to.
+	RoleUser = "user"
+	// RoleAdmin can do everything, including managing users, teams and the cluster.
 	RoleAdmin = "admin"
 
 	initialAdminUsername = "admin"
@@ -43,9 +42,6 @@ var (
 	// ErrLastAdmin is returned when a change would leave the cluster without admins.
 	ErrLastAdmin = errors.New("the last admin cannot be deleted or change role")
 
-	// roleRank orders roles, each one includes the permissions of the lower ones.
-	roleRank = map[string]int{RoleViewer: 1, RoleOperator: 2, RoleAdmin: 3}
-
 	validUsername = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,63}$`)
 
 	// dummyPasswordHash is compared on logins of unknown users, so that response
@@ -62,7 +58,7 @@ func hashPassword(password string) (string, error) {
 }
 
 // newSessionToken returns a token any server can verify. It is signed with the
-// user's password hash, so changing the password or deleting the user revokes it.
+// user's password hash and session version, so changing the password or deleting the user revokes it.
 func newSessionToken(user *typesv1.User, expires time.Time) string {
 	payload := strconv.FormatInt(expires.Unix(), 10) + ":" + user.Username
 	enc := base64.RawURLEncoding
@@ -72,6 +68,9 @@ func newSessionToken(user *typesv1.User, expires time.Time) string {
 func signSession(user *typesv1.User, payload string) []byte {
 	mac := hmac.New(sha256.New, []byte(user.PasswordHash))
 	mac.Write([]byte(payload))
+	if user.SessionVersion > 0 {
+		mac.Write([]byte(":" + strconv.FormatUint(user.SessionVersion, 10)))
+	}
 	return mac.Sum(nil)
 }
 
@@ -102,20 +101,20 @@ func (h *HTTPTransport) sessionUser(ctx context.Context, token string) (*typesv1
 	return user, nil
 }
 
-// requiredRole returns the minimum role for a route. Routes not listed need an admin.
-func requiredRole(method, route string) string {
+// adminRoute tells if only admins can use a route. Changes not listed need an admin.
+// Access to each job is checked apart.
+func adminRoute(method, route string) bool {
 	switch {
-	case route == "/debug/vars", strings.HasPrefix(route, "/v1/users"), strings.HasPrefix(route, "/v1/notifications"):
-		return RoleAdmin
-	case method == http.MethodGet:
-		return RoleViewer
-	case route == "/v1/jobs", strings.HasPrefix(route, "/v1/jobs/"):
-		return RoleOperator
+	case strings.HasPrefix(route, "/v1/jobs"), strings.HasPrefix(route, "/v1/me/"):
+		return false
+	case route == "/debug/vars", route == "/v1/audit", strings.HasPrefix(route, "/v1/users"),
+		strings.HasPrefix(route, "/v1/teams"), strings.HasPrefix(route, "/v1/notifications"):
+		return true
 	}
-	return RoleAdmin
+	return method != http.MethodGet
 }
 
-// authMiddleware rejects requests without a valid session or enough permissions.
+// authMiddleware rejects requests without a valid session or enough permissions, and records changes.
 func (h *HTTPTransport) authMiddleware(c *gin.Context) {
 	token, _ := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 	user, err := h.sessionUser(c.Request.Context(), token)
@@ -123,11 +122,59 @@ func (h *HTTPTransport) authMiddleware(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": err.Error()})
 		return
 	}
-	c.Set("accessor", user.Username) // jobs are owned by who saves them
-	role := requiredRole(c.Request.Method, c.FullPath())
-	if roleRank[user.Role] < roleRank[role] {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": fmt.Sprintf("this action requires the %s role", role)})
+	access, err := h.newJobAccess(c.Request.Context(), user)
+	if err != nil {
+		h.renderUserError(c, err)
+		return
 	}
+	c.Set("user", user)
+	c.Set("access", access)
+	c.Set("accessor", user.Username) // jobs are owned by who saves them
+
+	if !access.admin && adminRoute(c.Request.Method, c.FullPath()) {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "this action requires the admin role"})
+		return
+	}
+	if code, message := h.checkJobRoute(c, access); code != 0 {
+		c.AbortWithStatusJSON(code, gin.H{"message": message})
+		return
+	}
+
+	if c.Request.Method == http.MethodGet {
+		return
+	}
+	if c.FullPath() == "/v1/leave" {
+		h.auditRequest(c, user.Username) // the node can't store it later
+		return
+	}
+	c.Next()
+	if c.Writer.Status() < http.StatusBadRequest {
+		h.auditRequest(c, user.Username)
+	}
+}
+
+// checkPassword verifies the password of a user, limiting the attempts. When it is wrong it
+// writes the response and returns false.
+func (h *HTTPTransport) checkPassword(c *gin.Context, username, password string, code int, message string) (*typesv1.User, bool) {
+	key := c.ClientIP() + " " + username
+	if wait := h.logins.begin(key); wait > 0 {
+		h.logger.WithFields(logrus.Fields{"client": c.ClientIP(), "user": username}).Warn("api: Too many failed logins")
+		c.Header("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": "too many failed attempts, try again later"})
+		return nil, false
+	}
+	hash := dummyPasswordHash
+	user, userErr := h.agent.Store.GetUser(c.Request.Context(), username)
+	if userErr == nil {
+		hash = []byte(user.PasswordHash)
+	}
+	if err := bcrypt.CompareHashAndPassword(hash, []byte(password)); err != nil || userErr != nil {
+		h.logger.WithField("client", c.ClientIP()).Warn("api: Failed login")
+		c.AbortWithStatusJSON(code, gin.H{"message": message})
+		return nil, false
+	}
+	h.logins.succeed(key)
+	return user, true
 }
 
 func (h *HTTPTransport) loginHandler(c *gin.Context) {
@@ -140,23 +187,16 @@ func (h *HTTPTransport) loginHandler(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "unable to parse payload"})
 		return
 	}
-
-	hash := dummyPasswordHash
-	user, userErr := h.agent.Store.GetUser(c.Request.Context(), req.Username)
-	if userErr == nil {
-		hash = []byte(user.PasswordHash)
-	}
-	if err := bcrypt.CompareHashAndPassword(hash, []byte(req.Password)); err != nil || userErr != nil {
-		h.logger.WithField("client", c.ClientIP()).Warn("api: Failed login")
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "invalid username or password"})
+	user, ok := h.checkPassword(c, req.Username, req.Password, http.StatusUnauthorized, "invalid username or password")
+	if !ok {
 		return
 	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"token":    newSessionToken(user, time.Now().Add(sessionTTL)),
 		"username": user.Username,
 		"role":     user.Role,
 	})
+	h.audit(c, user.Username, "login", "")
 }
 
 // apiUser is the public representation of a user, it never includes the password.
@@ -215,8 +255,8 @@ func (h *HTTPTransport) userSetHandler(c *gin.Context) {
 		badRequest("username must have 1 to 64 letters, numbers or _.@- and start with a letter or number")
 		return
 	}
-	if roleRank[req.Role] == 0 {
-		badRequest("role must be viewer, operator or admin")
+	if req.Role != RoleUser && req.Role != RoleAdmin {
+		badRequest("role must be user or admin")
 		return
 	}
 
@@ -229,7 +269,8 @@ func (h *HTTPTransport) userSetHandler(c *gin.Context) {
 		}
 		user.PasswordHash = hash
 	}
-	if err := h.agent.GRPCClient.SetUser(user, create); err != nil {
+	c.Set("audit_target", req.Username)
+	if err := h.agent.GRPCClient.SetUser(&typesv1.SetUserRequest{User: user, Create: create}); err != nil {
 		h.renderUserError(c, err)
 		return
 	}
@@ -250,14 +291,14 @@ func (h *HTTPTransport) userDeleteHandler(c *gin.Context) {
 	renderJSON(c, http.StatusOK, gin.H{"id": username})
 }
 
-// userStatusError adds the gRPC code of known user errors, so they survive the call to the leader.
+// userStatusError adds the gRPC code of known user and team errors, so they survive the call to the leader.
 func userStatusError(err error) error {
 	switch {
-	case errors.Is(err, ErrUserNotFound):
+	case errors.Is(err, ErrUserNotFound), errors.Is(err, ErrTeamNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, ErrUserExists):
+	case errors.Is(err, ErrUserExists), errors.Is(err, ErrTeamExists):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, ErrLastAdmin):
+	case errors.Is(err, ErrLastAdmin), errors.Is(err, ErrTeamInUse):
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
 	return err
@@ -271,7 +312,7 @@ func (h *HTTPTransport) renderUserError(c *gin.Context, err error) {
 	case codes.AlreadyExists, codes.FailedPrecondition:
 		code = http.StatusConflict
 	default:
-		h.logger.WithError(err).Error("api: Error managing users")
+		h.logger.WithError(err).Error("api: Error managing access")
 	}
 	c.AbortWithStatusJSON(code, gin.H{"message": status.Convert(err).Message()})
 }

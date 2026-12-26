@@ -36,6 +36,18 @@ message Job {
   bool ephemeral = 28;
   NullableTime expires_at = 29;
   NullableTime starts_at = 30;
+  // team that owns the job, its members get their level in the team.
+  string team = 31;
+  repeated JobAccess access = 32;
+}
+
+// JobAccess gives access to a job to a user or to the members of a team.
+message JobAccess {
+  // type is user or team.
+  string type = 1;
+  string name = 2;
+  // level is view, run or manage.
+  string level = 3;
 }
 
 message PluginConfig {
@@ -136,17 +148,50 @@ message User {
   string username = 1;
   string password_hash = 2;
   string role = 3;
+  // session_version is part of the signature of the sessions.
+  uint64 session_version = 4;
 }
 
 message SetUserRequest {
-  // An empty password_hash keeps the stored one when updating.
+  // An empty password_hash or role keeps the stored one when updating.
   User user = 1;
   // create fails if the user exists, otherwise the user must exist.
   bool create = 2;
+  // revoke_sessions closes all the sessions of an existing user.
+  bool revoke_sessions = 3;
 }
 
 message DeleteUserRequest {
   string username = 1;
+}
+
+message Team {
+  string name = 1;
+  repeated TeamMember members = 2;
+}
+
+message TeamMember {
+  string username = 1;
+  // level is view, run or manage.
+  string level = 2;
+}
+
+message SetTeamRequest {
+  Team team = 1;
+  // create fails if the team exists, otherwise the team must exist.
+  bool create = 2;
+}
+
+message DeleteTeamRequest {
+  string name = 1;
+}
+
+message AuditEvent {
+  google.protobuf.Timestamp time = 1;
+  string username = 2;
+  string client = 3;
+  string action = 4;
+  string target = 5;
 }
 
 message EmailNotification {
@@ -199,4 +244,11 @@ service Dkron {
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc SetNotificationSettings(NotificationSettings) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc SetTeam(SetTeamRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc DeleteTeam(DeleteTeamRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc AddAuditEvent(AuditEvent) returns (google.protobuf.Empty);
 }

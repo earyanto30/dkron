@@ -23,9 +23,11 @@ var leaveCmd = &cobra.Command{
 		return nil
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		var gc dkron.DkronGRPCClient
 		log := logrus.NewEntry(logrus.New())
-		gc = dkron.NewGRPCClient(nil, nil, log)
+		gc, err := newGRPCClient(log)
+		if err != nil {
+			return err
+		}
 
 		if err := gc.Leave(ip); err != nil {
 			return err
@@ -38,5 +40,6 @@ var leaveCmd = &cobra.Command{
 
 func init() {
 	dkronCmd.AddCommand(leaveCmd)
+	addTLSFlags(leaveCmd)
 	leaveCmd.PersistentFlags().StringVar(&rpcAddr, "rpc-addr", "{{ GetPrivateIP }}:6868", "gRPC address of the agent")
 }

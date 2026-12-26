@@ -515,8 +515,11 @@ func Test_generateJobTree(t *testing.T) {
 	assert.Equal(t, len(jobTree), 3)
 }
 
-func (m *gRPCClientMock) SetUser(user *proto.User, create bool) error { return nil }
-func (m *gRPCClientMock) DeleteUser(username string) error            { return nil }
+func (m *gRPCClientMock) SetUser(req *proto.SetUserRequest) error { return nil }
+func (m *gRPCClientMock) DeleteUser(username string) error        { return nil }
 func (m *gRPCClientMock) SetNotificationSettings(settings *proto.NotificationSettings) error {
 	return nil
 }
+func (m *gRPCClientMock) SetTeam(req *proto.SetTeamRequest) error     { return nil }
+func (m *gRPCClientMock) DeleteTeam(name string) error                { return nil }
+func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error { return nil }

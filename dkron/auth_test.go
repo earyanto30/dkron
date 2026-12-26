@@ -108,40 +108,43 @@ func TestAuthManageUsers(t *testing.T) {
 	admin := c.mustLogin("admin", testAdminPassword)
 
 	for _, body := range []string{
-		`{"username":"bob","password":"short","role":"viewer"}`,
-		`{"username":"bob","role":"viewer"}`,
+		`{"username":"bob","password":"short","role":"user"}`,
+		`{"username":"bob","role":"user"}`,
 		`{"username":"bob","password":"bob-password","role":"root"}`,
-		`{"username":"../bob","password":"bob-password","role":"viewer"}`,
-		`{"username":"","password":"bob-password","role":"viewer"}`,
+		`{"username":"../bob","password":"bob-password","role":"user"}`,
+		`{"username":"","password":"bob-password","role":"user"}`,
 		`{`,
 	} {
 		code, _ := c.do(admin, "POST", "/v1/users", body)
 		assert.Equal(t, http.StatusBadRequest, code, body)
 	}
 
-	newBob := `{"username":"bob","password":"bob-password","role":"viewer"}`
+	newBob := `{"username":"bob","password":"bob-password","role":"user"}`
 	code, body := c.do(admin, "POST", "/v1/users", newBob)
 	require.Equal(t, http.StatusCreated, code)
-	assert.JSONEq(t, `{"id":"bob","username":"bob","role":"viewer"}`, body)
+	assert.JSONEq(t, `{"id":"bob","username":"bob","role":"user"}`, body)
 	code, _ = c.do(admin, "POST", "/v1/users", newBob)
 	assert.Equal(t, http.StatusConflict, code)
 
 	code, body = c.do(admin, "GET", "/v1/users", "")
 	assert.Equal(t, http.StatusOK, code)
-	assert.JSONEq(t, `[{"id":"admin","username":"admin","role":"admin"},{"id":"bob","username":"bob","role":"viewer"}]`, body)
+	assert.JSONEq(t, `[{"id":"admin","username":"admin","role":"admin"},{"id":"bob","username":"bob","role":"user"}]`, body)
+
+	code, _ = c.do(admin, "POST", "/v1/users", `{"username":"old","password":"old-password","role":"operator"}`)
+	assert.Equal(t, http.StatusBadRequest, code, "roles of previous versions")
 
 	// A role change keeps the password and applies to open sessions
 	bob := c.mustLogin("bob", "bob-password")
-	code, _ = c.do(bob, "POST", "/v1/jobs/missing/toggle", "")
+	code, _ = c.do(bob, "GET", "/v1/users", "")
 	assert.Equal(t, http.StatusForbidden, code)
-	code, _ = c.do(admin, "PUT", "/v1/users/bob", `{"role":"operator"}`)
+	code, _ = c.do(admin, "PUT", "/v1/users/bob", `{"role":"admin"}`)
 	require.Equal(t, http.StatusOK, code)
-	code, _ = c.do(bob, "POST", "/v1/jobs/missing/toggle", "")
-	assert.Equal(t, http.StatusNotFound, code)
+	code, _ = c.do(bob, "GET", "/v1/users", "")
+	assert.Equal(t, http.StatusOK, code)
 	c.mustLogin("bob", "bob-password")
 
 	// A password change closes open sessions
-	code, _ = c.do(admin, "PUT", "/v1/users/bob", `{"role":"operator","password":"new-password"}`)
+	code, _ = c.do(admin, "PUT", "/v1/users/bob", `{"role":"user","password":"new-password"}`)
 	require.Equal(t, http.StatusOK, code)
 	code, _ = c.do(bob, "GET", "/v1/jobs", "")
 	assert.Equal(t, http.StatusUnauthorized, code)
@@ -155,7 +158,7 @@ func TestAuthManageUsers(t *testing.T) {
 	code, _ = c.do(bob, "GET", "/v1/jobs", "")
 	assert.Equal(t, http.StatusUnauthorized, code)
 
-	for _, req := range [][2]string{{"GET", ""}, {"PUT", `{"role":"viewer"}`}, {"DELETE", ""}} {
+	for _, req := range [][2]string{{"GET", ""}, {"PUT", `{"role":"user"}`}, {"DELETE", ""}} {
 		code, _ = c.do(admin, req[0], "/v1/users/bob", req[1])
 		assert.Equal(t, http.StatusNotFound, code, req[0])
 	}
@@ -163,7 +166,7 @@ func TestAuthManageUsers(t *testing.T) {
 	// The cluster always keeps an admin
 	code, _ = c.do(admin, "DELETE", "/v1/users/admin", "")
 	assert.Equal(t, http.StatusConflict, code)
-	code, _ = c.do(admin, "PUT", "/v1/users/admin", `{"role":"viewer"}`)
+	code, _ = c.do(admin, "PUT", "/v1/users/admin", `{"role":"user"}`)
 	assert.Equal(t, http.StatusConflict, code)
 	code, _ = c.do(admin, "GET", "/v1/users/admin", "")
 	assert.Equal(t, http.StatusOK, code)
@@ -175,7 +178,7 @@ func TestAuthRoles(t *testing.T) {
 	admin := c.mustLogin("admin", testAdminPassword)
 
 	tokens := map[string]string{"": "", "admin": admin}
-	for _, role := range []string{"viewer", "operator"} {
+	for _, role := range []string{"user"} {
 		code, _ := c.do(admin, "POST", "/v1/users", fmt.Sprintf(`{"username":%q,"password":"some-password","role":%q}`, role, role))
 		require.Equal(t, http.StatusCreated, code)
 		tokens[role] = c.mustLogin(role, "some-password")
@@ -187,33 +190,43 @@ func TestAuthRoles(t *testing.T) {
 		"GET /ui/*filepath": "",
 		"POST /v1/login":    "",
 
-		"GET /v1":                      "viewer",
-		"GET /v1/":                     "viewer",
-		"GET /v1/members":              "viewer",
-		"GET /v1/leader":               "viewer",
-		"GET /v1/isleader":             "viewer",
-		"GET /v1/busy":                 "viewer",
-		"GET /v1/pause":                "viewer",
-		"GET /v1/stats":                "viewer",
-		"GET /v1/jobs":                 "viewer",
-		"GET /v1/jobs/:job":            "viewer",
-		"GET /v1/jobs/:job/executions": "viewer",
-		"GET /v1/jobs/:job/executions/:execution": "viewer",
+		"GET /v1":                      "user",
+		"GET /v1/":                     "user",
+		"GET /v1/members":              "user",
+		"GET /v1/leader":               "user",
+		"GET /v1/isleader":             "user",
+		"GET /v1/busy":                 "user",
+		"GET /v1/pause":                "user",
+		"GET /v1/stats":                "user",
+		"GET /v1/jobs":                 "user",
+		"GET /v1/jobs/:job":            "user",
+		"GET /v1/jobs/:job/executions": "user",
+		"GET /v1/jobs/:job/executions/:execution": "user",
 
-		"POST /v1/jobs":                   "operator",
-		"PATCH /v1/jobs":                  "operator",
-		"PUT /v1/jobs/:job":               "operator",
-		"POST /v1/jobs/:job":              "operator",
-		"POST /v1/jobs/:job/run":          "operator",
-		"POST /v1/jobs/:job/toggle":       "operator",
-		"DELETE /v1/jobs/:job":            "operator",
-		"DELETE /v1/jobs/:job/executions": "operator",
+		"POST /v1/jobs":                   "user",
+		"PATCH /v1/jobs":                  "user",
+		"PUT /v1/jobs/:job":               "user",
+		"POST /v1/jobs/:job":              "user",
+		"POST /v1/jobs/:job/run":          "user",
+		"POST /v1/jobs/:job/toggle":       "user",
+		"DELETE /v1/jobs/:job":            "user",
+		"DELETE /v1/jobs/:job/executions": "user",
 
 		"GET /debug/vars":                   "admin",
 		"POST /v1/leave":                    "admin",
 		"POST /v1/restore":                  "admin",
 		"POST /v1/pause":                    "admin",
 		"POST /v1/unpause":                  "admin",
+		"GET /v1/me":                        "user",
+		"POST /v1/me/password":              "user",
+		"POST /v1/me/logout-all":            "user",
+		"GET /v1/access-options":            "user",
+		"GET /v1/audit":                     "admin",
+		"GET /v1/teams":                     "admin",
+		"POST /v1/teams":                    "admin",
+		"GET /v1/teams/:team":               "admin",
+		"PUT /v1/teams/:team":               "admin",
+		"DELETE /v1/teams/:team":            "admin",
 		"GET /v1/users":                     "admin",
 		"POST /v1/users":                    "admin",
 		"GET /v1/users/:username":           "admin",
@@ -224,17 +237,17 @@ func TestAuthRoles(t *testing.T) {
 		"DELETE /v1/users/:username":        "admin",
 	}
 
-	rank := map[string]int{"": 0, "viewer": 1, "operator": 2, "admin": 3}
+	rank := map[string]int{"": 0, "user": 1, "admin": 2}
 	for _, route := range c.agent.HTTPTransport.(*HTTPTransport).Engine.Routes() {
 		name := route.Method + " " + route.Path
 		want, ok := minRole[name]
 		if !assert.True(t, ok, "%s has no expected role", name) || want == "" {
 			continue
 		}
-		path := strings.NewReplacer(":job", "missing", ":execution", "missing", ":username", "missing").Replace(route.Path)
+		path := strings.NewReplacer(":job", "missing", ":execution", "missing", ":username", "missing", ":team", "missing").Replace(route.Path)
 		for role, token := range tokens {
-			if name == "POST /v1/leave" && role == "admin" {
-				continue // it would stop the agent
+			if name == "POST /v1/leave" && role == "admin" || name == "POST /v1/me/logout-all" && role != "" {
+				continue // it would stop the agent or close the session
 			}
 			code, _ := c.do(token, route.Method, path, "")
 			switch {

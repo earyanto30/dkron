@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -44,6 +45,7 @@ type HTTPTransport struct {
 
 	agent  *Agent
 	logger *logrus.Entry
+	logins loginLimiter
 }
 
 // NewTransport creates an HTTPTransport with a bound agent.
@@ -56,6 +58,10 @@ func NewTransport(a *Agent, log *logrus.Entry) *HTTPTransport {
 
 func (h *HTTPTransport) ServeHTTP() {
 	h.Engine = gin.Default()
+	// By default gin trusts any X-Forwarded-For header, which would hide the real client
+	if err := h.Engine.SetTrustedProxies(h.agent.config.TrustedProxies); err != nil {
+		h.logger.WithError(err).Fatal("api: Invalid trusted-proxies")
+	}
 	useCORS(h.Engine)
 
 	rootPath := h.Engine.Group("/")
@@ -170,6 +176,16 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 		v1.GET("/users/:username", h.userGetHandler)
 		v1.PUT("/users/:username", h.userSetHandler)
 		v1.DELETE("/users/:username", h.userDeleteHandler)
+		v1.GET("/teams", h.teamsHandler)
+		v1.POST("/teams", h.teamSetHandler)
+		v1.GET("/teams/:team", h.teamGetHandler)
+		v1.PUT("/teams/:team", h.teamSetHandler)
+		v1.DELETE("/teams/:team", h.teamDeleteHandler)
+		v1.GET("/access-options", h.accessOptionsHandler)
+		v1.GET("/audit", h.auditHandler)
+		v1.GET("/me", h.meHandler)
+		v1.POST("/me/password", h.myPasswordHandler)
+		v1.POST("/me/logout-all", h.logoutAllHandler)
 	}
 
 	v1.POST("/jobs", h.jobCreateOrUpdateHandler)
@@ -256,6 +272,9 @@ func (h *HTTPTransport) jobsHandler(c *gin.Context) {
 		return
 	}
 
+	access := requestAccess(c)
+	jobs = slices.DeleteFunc(jobs, func(job *Job) bool { return access.level(job) == 0 })
+
 	start, ok := c.GetQuery("_start")
 	if !ok {
 		start = "0"
@@ -274,7 +293,13 @@ func (h *HTTPTransport) jobsHandler(c *gin.Context) {
 	}
 
 	c.Header("X-Total-Count", strconv.Itoa(len(jobs)))
-	renderJSON(c, http.StatusOK, jobs[s:e])
+	e = max(e, 0)
+	s = min(max(s, 0), e)
+	res := make([]*apiJob, 0, e-s)
+	for _, job := range jobs[s:e] {
+		res = append(res, h.presentJob(c, job))
+	}
+	renderJSON(c, http.StatusOK, res)
 }
 
 func (h *HTTPTransport) jobGetHandler(c *gin.Context) {
@@ -288,7 +313,7 @@ func (h *HTTPTransport) jobGetHandler(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
-	renderJSON(c, http.StatusOK, job)
+	renderJSON(c, http.StatusOK, h.presentJob(c, job))
 }
 
 func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
@@ -338,6 +363,13 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 		return
 	}
 
+	if access := requestAccess(c); access != nil {
+		if code, message := h.checkJobChange(c, access, &job); code != 0 {
+			c.AbortWithStatusJSON(code, gin.H{"message": message})
+			return
+		}
+	}
+
 	// Call gRPC SetJob
 	if err := h.agent.GRPCClient.SetJob(&job); err != nil {
 		s := status.Convert(err)
@@ -362,7 +394,7 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 	}
 
 	c.Header("Location", fmt.Sprintf("%s/%s", c.Request.RequestURI, job.Name))
-	renderJSON(c, http.StatusCreated, &job)
+	renderJSON(c, http.StatusCreated, h.presentJob(c, &job))
 }
 
 func (h *HTTPTransport) jobDeleteHandler(c *gin.Context) {
@@ -374,7 +406,7 @@ func (h *HTTPTransport) jobDeleteHandler(c *gin.Context) {
 		_ = c.AbortWithError(http.StatusNotFound, err)
 		return
 	}
-	renderJSON(c, http.StatusOK, job)
+	renderJSON(c, http.StatusOK, h.presentJob(c, job))
 }
 
 func (h *HTTPTransport) jobRunHandler(c *gin.Context) {
@@ -389,7 +421,7 @@ func (h *HTTPTransport) jobRunHandler(c *gin.Context) {
 
 	c.Header("Location", c.Request.RequestURI)
 	c.Status(http.StatusAccepted)
-	renderJSON(c, http.StatusOK, job)
+	renderJSON(c, http.StatusOK, h.presentJob(c, job))
 }
 
 // Restore jobs from file.
@@ -497,7 +529,7 @@ func (h *HTTPTransport) executionsDeleteHandler(c *gin.Context) {
 		}
 		return
 	}
-	renderJSON(c, http.StatusOK, job)
+	renderJSON(c, http.StatusOK, h.presentJob(c, job))
 }
 
 func (h *HTTPTransport) executionHandler(c *gin.Context) {
@@ -585,7 +617,7 @@ func (h *HTTPTransport) jobToggleHandler(c *gin.Context) {
 	}
 
 	c.Header("Location", c.Request.RequestURI)
-	renderJSON(c, http.StatusOK, job)
+	renderJSON(c, http.StatusOK, h.presentJob(c, job))
 }
 
 func (h *HTTPTransport) busyHandler(c *gin.Context) {
@@ -597,7 +629,14 @@ func (h *HTTPTransport) busyHandler(c *gin.Context) {
 		return
 	}
 
+	access := requestAccess(c)
 	for _, e := range exs {
+		if access != nil && !access.admin {
+			job, err := h.agent.Store.GetJob(c.Request.Context(), e.JobName, nil)
+			if err != nil || access.level(job) == 0 {
+				continue
+			}
+		}
 		executions = append(executions, NewExecutionFromProto(e))
 	}
 
@@ -632,6 +671,9 @@ func (h *HTTPTransport) statsHandler(c *gin.Context) {
 	}
 
 	stats, err := h.agent.Store.GetExecutionStats(c.Request.Context(), days)
+	if access := requestAccess(c); err == nil && access != nil && !access.admin {
+		err = h.visibleStats(c.Request.Context(), access, stats)
+	}
 	if err != nil {
 		h.logger.WithError(err).Error("api: Unable to get execution stats")
 		c.AbortWithStatus(http.StatusInternalServerError)

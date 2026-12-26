@@ -32,11 +32,21 @@ type Storage interface {
 	GetExecutionStats(ctx context.Context, days int) (*ExecutionStats, error)
 	// IncrementExecutionStat increments the execution statistics for a given date
 	IncrementExecutionStat(ctx context.Context, date time.Time, success bool) error
-	// SetUser creates or updates a user. When updating, an empty password hash keeps the stored one.
-	SetUser(ctx context.Context, user *typesv1.User, create bool) error
+	// SetUser creates or updates a user. When updating, an empty password hash or role keeps the stored one.
+	SetUser(ctx context.Context, req *typesv1.SetUserRequest) error
+	// DeleteUser also removes the user from the teams and jobs that gave access to it.
 	DeleteUser(ctx context.Context, username string) error
 	GetUser(ctx context.Context, username string) (*typesv1.User, error)
 	GetUsers(ctx context.Context) ([]*typesv1.User, error)
+	SetTeam(ctx context.Context, team *typesv1.Team, create bool) error
+	// DeleteTeam fails if there are jobs that refer to the team.
+	DeleteTeam(ctx context.Context, name string) error
+	GetTeam(ctx context.Context, name string) (*typesv1.Team, error)
+	GetTeams(ctx context.Context) ([]*typesv1.Team, error)
+	// AddAuditEvent stores an event, dropping the oldest ones. The id must grow.
+	AddAuditEvent(ctx context.Context, id uint64, event *typesv1.AuditEvent) error
+	// GetAuditEvents returns the events, newest first.
+	GetAuditEvents(ctx context.Context) ([]StoredAuditEvent, error)
 	SetNotificationSettings(ctx context.Context, settings *typesv1.NotificationSettings) error
 	// GetNotificationSettings returns nil if they were never saved.
 	GetNotificationSettings(ctx context.Context) (*typesv1.NotificationSettings, error)

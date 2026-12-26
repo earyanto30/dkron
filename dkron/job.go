@@ -147,6 +147,12 @@ type Job struct {
 	// The job will not be executed after this time.
 	ExpiresAt ntime.NullableTime `json:"expires_at"`
 
+	// Team that owns the job. Its members can access it with their level in the team.
+	Team string `json:"team,omitempty"`
+
+	// Access given to other users and teams.
+	Access []JobAccess `json:"access,omitempty"`
+
 	logger *logrus.Entry
 }
 
@@ -174,7 +180,11 @@ func NewJobFromProto(in *proto.Job, logger *logrus.Entry) *Job {
 		Metadata:       in.Metadata,
 		Next:           in.GetNext().AsTime(),
 		Ephemeral:      in.Ephemeral,
+		Team:           in.Team,
 		logger:         logger,
+	}
+	for _, a := range in.Access {
+		job.Access = append(job.Access, JobAccess{Type: a.Type, Name: a.Name, Level: a.Level})
 	}
 	if in.GetLastSuccess().GetHasValue() {
 		t := in.GetLastSuccess().GetTime().AsTime()
@@ -240,7 +250,13 @@ func (j *Job) ToProto() *proto.Job {
 	for k, v := range j.Processors {
 		processors[k] = &proto.PluginConfig{Config: v}
 	}
+	var access []*proto.JobAccess
+	for _, a := range j.Access {
+		access = append(access, &proto.JobAccess{Type: a.Type, Name: a.Name, Level: a.Level})
+	}
 	return &proto.Job{
+		Team:           j.Team,
+		Access:         access,
 		Name:           j.Name,
 		Displayname:    j.DisplayName,
 		Timezone:       j.Timezone,

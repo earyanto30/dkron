@@ -40,6 +40,7 @@ compose installed before proceeding.
 
 ```bash
 echo "DKRON_AUTH_ADMIN_PASSWORD=$(openssl rand -hex 12)" >> .env  # first time only, password of the admin user
+scripts/setup-node-security.sh  # first time only, certificates and shared key of the nodes
 docker compose up -d --build
 ```
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,6 +30,8 @@ const (
 	executionsPrefix = "executions"
 	statsPrefix      = "stats"
 	usersPrefix      = "users"
+	teamsPrefix      = "teams"
+	auditPrefix      = "audit"
 
 	notificationSettingsKey = "settings:notifications"
 )
@@ -1041,8 +1044,9 @@ func (s *Store) GetExecutionStats(ctx context.Context, days int) (*ExecutionStat
 	return stats, err
 }
 
-// SetUser creates or updates a user. When updating, an empty password hash keeps the stored one.
-func (s *Store) SetUser(ctx context.Context, user *dkronpb.User, create bool) error {
+// SetUser creates or updates a user. When updating, an empty password hash or role keeps the stored one.
+func (s *Store) SetUser(ctx context.Context, req *dkronpb.SetUserRequest) error {
+	user, create := req.User, req.Create
 	_, span := s.tracer.Start(ctx, "buntdb.set.user")
 	defer span.End()
 
@@ -1060,6 +1064,13 @@ func (s *Store) SetUser(ctx context.Context, user *dkronpb.User, create bool) er
 			}
 			if user.PasswordHash == "" {
 				user.PasswordHash = current.PasswordHash
+			}
+			user.SessionVersion = current.SessionVersion
+			if req.RevokeSessions {
+				user.SessionVersion++
+			}
+			if user.Role == "" {
+				user.Role = current.Role
 			}
 			if user.Role != RoleAdmin {
 				if err := checkNotLastAdminTx(tx, current); err != nil {
@@ -1090,8 +1101,10 @@ func (s *Store) DeleteUser(ctx context.Context, username string) error {
 		if err := checkNotLastAdminTx(tx, user); err != nil {
 			return err
 		}
-		_, err = tx.Delete(usersPrefix + ":" + username)
-		return err
+		if _, err = tx.Delete(usersPrefix + ":" + username); err != nil {
+			return err
+		}
+		return s.removeUserAccessTx(tx, username)
 	})
 }
 
@@ -1129,16 +1142,26 @@ func getUserTx(tx *buntdb.Tx, username string) (*dkronpb.User, error) {
 	if err != nil {
 		return nil, err
 	}
+	return decodeUser(item)
+}
+
+func decodeUser(item string) (*dkronpb.User, error) {
 	user := &dkronpb.User{}
-	return user, json.Unmarshal([]byte(item), user)
+	if err := json.Unmarshal([]byte(item), user); err != nil {
+		return nil, err
+	}
+	if user.Role != RoleAdmin {
+		user.Role = RoleUser // there were other roles before teams
+	}
+	return user, nil
 }
 
 func getUsersTx(tx *buntdb.Tx) ([]*dkronpb.User, error) {
 	users := []*dkronpb.User{}
 	var decodeErr error
 	err := tx.AscendKeys(usersPrefix+":*", func(_, item string) bool {
-		user := &dkronpb.User{}
-		if decodeErr = json.Unmarshal([]byte(item), user); decodeErr != nil {
+		var user *dkronpb.User
+		if user, decodeErr = decodeUser(item); decodeErr != nil {
 			return false
 		}
 		users = append(users, user)
@@ -1196,4 +1219,214 @@ func (s *Store) GetNotificationSettings(ctx context.Context) (*dkronpb.Notificat
 	}
 	settings := &dkronpb.NotificationSettings{}
 	return settings, json.Unmarshal([]byte(item), settings)
+}
+
+// removeUserAccessTx removes a user from teams and jobs, so that a new user with the same
+// name does not get its access.
+func (s *Store) removeUserAccessTx(tx *buntdb.Tx, username string) error {
+	teams, err := getTeamsTx(tx)
+	if err != nil {
+		return err
+	}
+	for _, team := range teams {
+		members := slices.DeleteFunc(slices.Clone(team.Members), func(m *dkronpb.TeamMember) bool { return m.Username == username })
+		if len(members) == len(team.Members) {
+			continue
+		}
+		team.Members = members
+		if err := setTeamTx(tx, team); err != nil {
+			return err
+		}
+	}
+	jobs, err := getJobsWithAccessTx(tx)
+	if err != nil {
+		return err
+	}
+	for _, job := range jobs {
+		access := slices.DeleteFunc(slices.Clone(job.Access), func(a *dkronpb.JobAccess) bool {
+			return a.Type == accessTypeUser && a.Name == username
+		})
+		if len(access) == len(job.Access) {
+			continue
+		}
+		job.Access = access
+		if err := s.setJobTxFunc(job)(tx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// getJobsWithAccessTx returns the jobs that have a team or an access list.
+func getJobsWithAccessTx(tx *buntdb.Tx) ([]*dkronpb.Job, error) {
+	jobs := []*dkronpb.Job{}
+	err := tx.AscendKeys(jobsPrefix+":*", func(_, item string) bool {
+		// Jobs that are not JSON are from versions without teams
+		job := &dkronpb.Job{}
+		if json.Unmarshal([]byte(item), job) == nil && (job.Team != "" || len(job.Access) > 0) {
+			jobs = append(jobs, job)
+		}
+		return true
+	})
+	return jobs, err
+}
+
+func setTeamTx(tx *buntdb.Tx, team *dkronpb.Team) error {
+	b, err := json.Marshal(team)
+	if err != nil {
+		return err
+	}
+	_, _, err = tx.Set(teamsPrefix+":"+team.Name, string(b), nil)
+	return err
+}
+
+func getTeamTx(tx *buntdb.Tx, name string) (*dkronpb.Team, error) {
+	item, err := tx.Get(teamsPrefix + ":" + name)
+	if err == buntdb.ErrNotFound {
+		return nil, ErrTeamNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	team := &dkronpb.Team{}
+	return team, json.Unmarshal([]byte(item), team)
+}
+
+func getTeamsTx(tx *buntdb.Tx) ([]*dkronpb.Team, error) {
+	teams := []*dkronpb.Team{}
+	var decodeErr error
+	err := tx.AscendKeys(teamsPrefix+":*", func(_, item string) bool {
+		team := &dkronpb.Team{}
+		if decodeErr = json.Unmarshal([]byte(item), team); decodeErr != nil {
+			return false
+		}
+		teams = append(teams, team)
+		return true
+	})
+	return teams, errors.Join(err, decodeErr)
+}
+
+// SetTeam creates or updates a team.
+func (s *Store) SetTeam(ctx context.Context, team *dkronpb.Team, create bool) error {
+	_, span := s.tracer.Start(ctx, "buntdb.set.team")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		_, err := getTeamTx(tx, team.Name)
+		if create && err == nil {
+			return ErrTeamExists
+		}
+		if err != nil && !(create && err == ErrTeamNotFound) {
+			return err
+		}
+		return setTeamTx(tx, team)
+	})
+}
+
+// DeleteTeam deletes a team, unless there are jobs that refer to it.
+func (s *Store) DeleteTeam(ctx context.Context, name string) error {
+	_, span := s.tracer.Start(ctx, "buntdb.delete.team")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		if _, err := getTeamTx(tx, name); err != nil {
+			return err
+		}
+		jobs, err := getJobsWithAccessTx(tx)
+		if err != nil {
+			return err
+		}
+		for _, job := range jobs {
+			if job.Team == name || slices.ContainsFunc(job.Access, func(a *dkronpb.JobAccess) bool {
+				return a.Type == accessTypeTeam && a.Name == name
+			}) {
+				return ErrTeamInUse
+			}
+		}
+		_, err = tx.Delete(teamsPrefix + ":" + name)
+		return err
+	})
+}
+
+// GetTeam returns a team, or ErrTeamNotFound.
+func (s *Store) GetTeam(ctx context.Context, name string) (*dkronpb.Team, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.team")
+	defer span.End()
+
+	var team *dkronpb.Team
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		team, err = getTeamTx(tx, name)
+		return err
+	})
+	return team, err
+}
+
+// GetTeams returns all teams sorted by name.
+func (s *Store) GetTeams(ctx context.Context) ([]*dkronpb.Team, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.teams")
+	defer span.End()
+
+	var teams []*dkronpb.Team
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		teams, err = getTeamsTx(tx)
+		return err
+	})
+	return teams, err
+}
+
+// StoredAuditEvent is an audit event with its id.
+type StoredAuditEvent struct {
+	ID    string
+	Event *dkronpb.AuditEvent
+}
+
+// AddAuditEvent stores an event and drops the oldest ones over maxAuditEvents.
+func (s *Store) AddAuditEvent(ctx context.Context, id uint64, event *dkronpb.AuditEvent) error {
+	_, span := s.tracer.Start(ctx, "buntdb.set.audit_event")
+	defer span.End()
+
+	b, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		// Keys sort by id thanks to the padding
+		if _, _, err := tx.Set(fmt.Sprintf("%s:%020d", auditPrefix, id), string(b), nil); err != nil {
+			return err
+		}
+		keys := []string{}
+		if err := tx.AscendKeys(auditPrefix+":*", func(key, _ string) bool {
+			keys = append(keys, key)
+			return true
+		}); err != nil {
+			return err
+		}
+		for len(keys) > maxAuditEvents {
+			if _, err := tx.Delete(keys[0]); err != nil {
+				return err
+			}
+			keys = keys[1:]
+		}
+		return nil
+	})
+}
+
+// GetAuditEvents returns the events, newest first.
+func (s *Store) GetAuditEvents(ctx context.Context) ([]StoredAuditEvent, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.audit_events")
+	defer span.End()
+
+	events := []StoredAuditEvent{}
+	var decodeErr error
+	err := s.db.View(func(tx *buntdb.Tx) error {
+		return tx.DescendKeys(auditPrefix+":*", func(key, item string) bool {
+			event := &dkronpb.AuditEvent{}
+			if decodeErr = json.Unmarshal([]byte(item), event); decodeErr != nil {
+				return false
+			}
+			events = append(events, StoredAuditEvent{strings.TrimLeft(strings.TrimPrefix(key, auditPrefix+":"), "0"), event})
+			return true
+		})
+	})
+	return events, errors.Join(err, decodeErr)
 }

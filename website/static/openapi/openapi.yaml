@@ -567,6 +567,8 @@ paths:
                 $ref: '#/components/schemas/session'
         "401":
           description: Invalid username or password
+        "429":
+          description: Too many failed attempts
   /notifications:
     get:
       tags:
@@ -623,6 +625,195 @@ paths:
           description: The type is not enabled
         502:
           description: The message could not be sent
+  /teams:
+    get:
+      tags:
+        - teams
+      description: |
+        List teams. Requires the admin role.
+      operationId: getTeams
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/team'
+    post:
+      tags:
+        - teams
+      description: |
+        Create a team. Requires the admin role.
+      operationId: createTeam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/team'
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/team'
+        "400":
+          description: Invalid name or members
+        "409":
+          description: Team already exists
+  /teams/{team}:
+    get:
+      tags:
+        - teams
+      description: |
+        Show a team. Requires the admin role.
+      operationId: getTeam
+      parameters:
+        - name: team
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/team'
+        "404":
+          description: Team not found
+    put:
+      tags:
+        - teams
+      description: |
+        Replace the members of a team. Requires the admin role.
+      operationId: updateTeam
+      parameters:
+        - name: team
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/team'
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/team'
+        "400":
+          description: Invalid members
+        "404":
+          description: Team not found
+    delete:
+      tags:
+        - teams
+      description: |
+        Delete a team. Requires the admin role.
+      operationId: deleteTeam
+      parameters:
+        - name: team
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+        "404":
+          description: Team not found
+        "409":
+          description: The team is used by jobs
+  /me:
+    get:
+      tags:
+        - users
+      description: |
+        Show the current user and their level in each team.
+      operationId: getMe
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+  /me/password:
+    post:
+      tags:
+        - users
+      description: |
+        Change the password of the current user. Closes the other sessions and returns a new token.
+      operationId: changeMyPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {type: object, required: [current_password, new_password], properties: {current_password: {type: string}, new_password: {type: string}}}
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                {type: object, properties: {token: {type: string}}}
+        "400":
+          description: Invalid new password
+        "403":
+          description: Wrong current password
+        "429":
+          description: Too many failed attempts
+  /me/logout-all:
+    post:
+      tags:
+        - users
+      description: |
+        Close all the sessions of the current user.
+      operationId: logoutAll
+      responses:
+        "200":
+          description: Successful response
+  /access-options:
+    get:
+      tags:
+        - teams
+      description: |
+        Names of the users and teams a job can be shared with.
+      operationId: getAccessOptions
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                {type: object, properties: {users: {type: array, items: {type: string}}, teams: {type: array, items: {type: string}}}}
+  /audit:
+    get:
+      tags:
+        - users
+      description: |
+        Changes made by users, newest first. Requires the admin role.
+      operationId: getAudit
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  {type: object, properties: {id: {type: string}, time: {type: string, format: date-time}, username: {type: string}, client: {type: string}, action: {type: string}, target: {type: string}}}
   /users:
     get:
       tags:
@@ -813,6 +1004,17 @@ paths:
           description: Internal error
 components:
   schemas:
+    team:
+      type: object
+      properties:
+        name: {type: string}
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              username: {type: string}
+              level: {type: string, enum: [view, run, manage]}
     notificationSettings:
       type: object
       properties:
@@ -1008,6 +1210,23 @@ components:
           description: Job expiration time
           readOnly: false
           format: date-time
+        team:
+          type: string
+          description: Team that owns the job, its members have their level in the team
+        access:
+          type: array
+          description: Other users and teams with access to the job
+          items:
+            type: object
+            properties:
+              type: {type: string, enum: [user, team]}
+              name: {type: string}
+              level: {type: string, enum: [view, run, manage]}
+        allowed_actions:
+          type: array
+          description: What the current user can do with the job
+          readOnly: true
+          items: {type: string, enum: [view, run, manage, edit]}
       description: A Job represents a scheduled task to execute.
     member:
       type: object
@@ -1194,7 +1413,7 @@ components:
           type: string
         role:
           type: string
-          enum: [ viewer, operator, admin ]
+          enum: [ user, admin ]
     user:
       type: object
       properties:
@@ -1204,7 +1423,7 @@ components:
           type: string
         role:
           type: string
-          enum: [ viewer, operator, admin ]
+          enum: [ user, admin ]
     user_write:
       type: object
       required: [ role ]
@@ -1216,7 +1435,7 @@ components:
           format: password
         role:
           type: string
-          enum: [ viewer, operator, admin ]
+          enum: [ user, admin ]
   securitySchemes:
     TokenAuth:
       type: http

@@ -1,7 +1,9 @@
 import { AuthProvider } from 'react-admin';
 import { apiUrl, httpClient } from './dataProvider';
+import { canUseJob, forgetMe, getMe, managedTeams } from './access';
 
 const clearSession = () => {
+    forgetMe();
     localStorage.removeItem('token');
     localStorage.removeItem('username');
     localStorage.removeItem('role');
@@ -13,6 +15,7 @@ const authProvider: AuthProvider = {
             method: 'POST',
             body: JSON.stringify({ username, password }),
         });
+        forgetMe();
         localStorage.setItem('token', json.token);
         localStorage.setItem('username', json.username);
         localStorage.setItem('role', json.role);
@@ -37,11 +40,16 @@ const authProvider: AuthProvider = {
     },
     getPermissions: () => Promise.resolve(localStorage.getItem('role')),
     // Only hides what the user can't do, the server enforces the roles.
-    canAccess: async ({ resource, action }) => {
-        const role = localStorage.getItem('role');
-        if (role === 'admin') return true;
-        if (resource === 'users' || resource === 'notifications') return false;
-        return role === 'operator' || action === 'list' || action === 'show';
+    canAccess: async ({ resource, action, record }) => {
+        const me = await getMe().catch(() => undefined);
+        if (!me) return false;
+        if (resource === 'jobs' && record) {
+            if (action === 'edit') return canUseJob(record, 'edit');
+            if (action === 'delete') return canUseJob(record, 'manage');
+        }
+        if (me.role === 'admin') return true;
+        if (['users', 'teams', 'audit', 'notifications'].includes(resource)) return false;
+        return action !== 'create' || managedTeams(me).length > 0;
     },
 };
 
