@@ -192,6 +192,13 @@ type Config struct {
 
 	// AgentRunRetryMaxInterval is the maximum backoff interval for AgentRun RPC retries. Defaults to 30 seconds.
 	AgentRunRetryMaxInterval time.Duration `mapstructure:"agent-run-retry-max-interval"`
+
+	// Auth requires users to log in to the HTTP API and web UI, and enforces their role.
+	// It must be set on every server.
+	Auth bool `mapstructure:"auth"`
+
+	// AuthAdminPassword is the password of the "admin" user created when the cluster has no users.
+	AuthAdminPassword string `mapstructure:"auth-admin-password"`
 }
 
 // DefaultBindPort is the default port that dkron will use for Serf communication
@@ -352,6 +359,13 @@ Format there: https://golang.org/pkg/time/#ParseDuration`)
 		"Initial backoff interval for AgentRun RPC retries")
 	cmdFlags.Duration("agent-run-retry-max-interval", c.AgentRunRetryMaxInterval,
 		"Maximum backoff interval for AgentRun RPC retries")
+
+	// Authentication
+	cmdFlags.Bool("auth", false,
+		"Require username and password login for the HTTP API and web UI. Set it on every server")
+	cmdFlags.String("auth-admin-password", "",
+		`Password for the initial "admin" user, created only when the cluster has no users. 
+Prefer the DKRON_AUTH_ADMIN_PASSWORD environment variable, flags are visible in the process list`)
 
 	return cmdFlags
 }

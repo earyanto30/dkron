@@ -23,6 +23,12 @@ const dataProvider = jsonServerProvider(apiUrl, httpClient);
 
 const dkronDataProvider: DataProvider = {
     ...dataProvider,
+    // The default returns the submitted data, which would keep new passwords in the cache
+    create: (resource: string, params: any) =>
+        httpClient(`${apiUrl}/${resource}`, {
+            method: 'POST',
+            body: JSON.stringify(params.data),
+        }).then(({ json }) => ({ data: json })),
     getManyReference: (resource: any, params: any) => {
         const { page, perPage } = params.pagination;
         const { field, order } = params.sort;

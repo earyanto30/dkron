@@ -73,8 +73,8 @@ For convenience, Dkron supports several predefined schedules:
 | @hourly                | Run once an hour at the beginning of hour  | 0 0 * * * *      |
 | @minutely              | Run once a minute at the beginning         | 0 * * * * *      |
 | @manually              | Never runs automatically (manual triggers) | N/A              |
-| @at <time>             | Run once at specified time                 | N/A              |
-| @after <time> <grace>  | Run once with grace period for late jobs   | N/A              |
+| `@at <time>`           | Run once at specified time                 | N/A              |
+| `@after <time> <grace>` | Run once with grace period for late jobs  | N/A              |
 
 Example: `@daily` is equivalent to `0 0 0 * * *`
 

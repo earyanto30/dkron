@@ -11,6 +11,7 @@ import {
     BulkDeleteButton,
     BooleanInput,
     Pagination,
+    useCanAccess,
     useRecordContext,
 } from 'react-admin';
 import { Fragment } from 'react';
@@ -128,6 +129,7 @@ const StyledDatagrid = styled(Datagrid)(({ theme }) => ({
 }));
 
 const JobList = (props: any) => {
+    const { canAccess: canEdit } = useCanAccess({ resource: 'jobs', action: 'edit' });
     return (
         <PageContainer>
             <PageHeader
@@ -182,7 +184,7 @@ const JobList = (props: any) => {
                     },
                 }}
             >
-                <StyledDatagrid rowClick="show" bulkActionButtons={<JobBulkActionButtons />}>
+                <StyledDatagrid rowClick="show" bulkActionButtons={canEdit ? <JobBulkActionButtons /> : false}>
                     <TextField source="id" cellClassName={classes.idCell} headerClassName={classes.idCell} />
                     <TextField source="displayname" label="Display name" cellClassName={classes.displayNameCell} headerClassName={classes.displayNameCell} />
                     <TextField source="timezone" sortable={false}

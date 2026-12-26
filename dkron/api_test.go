@@ -21,7 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func setupAPITest(t *testing.T, port string) (dir string, a *Agent) {
+func setupAPITest(t *testing.T, port string, opts ...func(*Config)) (dir string, a *Agent) {
 	dir, err := ioutil.TempDir("", "dkron-test")
 	require.NoError(t, err)
 
@@ -37,6 +37,9 @@ func setupAPITest(t *testing.T, port string) (dir string, a *Agent) {
 	c.BootstrapExpect = 1
 	c.DevMode = true
 	c.DataDir = dir
+	for _, opt := range opts {
+		opt(c)
+	}
 
 	a = NewAgent(c)
 	_ = a.Start()

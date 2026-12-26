@@ -32,6 +32,11 @@ builds:
       binary: dkron-executor-rabbitmq
 
     - <<: *xbuild
+      main: ./builtin/bins/dkron-executor-docker/
+      id: dkron-executor-docker
+      binary: dkron-executor-docker
+
+    - <<: *xbuild
       main: ./builtin/bins/dkron-executor-nats/
       id: dkron-executor-nats
       binary: dkron-executor-nats
@@ -116,6 +121,7 @@ dockers:
       ids: &docker-ids
           - dkron
           - dkron-executor-rabbitmq
+          - dkron-executor-docker
           - dkron-executor-nats
           - dkron-executor-kafka
           - dkron-executor-gcppubsub

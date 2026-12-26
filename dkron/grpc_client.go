@@ -36,6 +36,9 @@ type DkronGRPCClient interface {
 	GetActiveExecutions(string) ([]*typesv1.Execution, error)
 	SetExecution(execution *typesv1.Execution) error
 	AgentRun(addr string, job *typesv1.Job, execution *typesv1.Execution) error
+	SetUser(user *typesv1.User, create bool) error
+	DeleteUser(username string) error
+	SetNotificationSettings(settings *typesv1.NotificationSettings) error
 }
 
 // GRPCClient is the local implementation of the DkronGRPCClient interface.
@@ -680,4 +683,61 @@ func (grpcc *GRPCClient) agentRunAttempt(addr string, job *typesv1.Job, executio
 			}).Error("agent: Error sending start notification")
 		}
 	}
+}
+
+// SetUser calls the leader to create or update the user
+func (grpcc *GRPCClient) SetUser(user *typesv1.User, create bool) error {
+	addr := grpcc.agent.Leader()
+
+	// Initiate a connection with the server
+	conn, err := grpcc.Connect(string(addr))
+	if err != nil {
+		grpcc.logger.WithError(err).WithFields(logrus.Fields{
+			"method":      "SetUser",
+			"server_addr": addr,
+		}).Error("grpc: error dialing.")
+		return err
+	}
+	defer conn.Close()
+
+	_, err = typesv1.NewDkronClient(conn).SetUser(context.Background(), &typesv1.SetUserRequest{User: user, Create: create})
+	return err
+}
+
+// DeleteUser calls the leader to delete the user
+func (grpcc *GRPCClient) DeleteUser(username string) error {
+	addr := grpcc.agent.Leader()
+
+	// Initiate a connection with the server
+	conn, err := grpcc.Connect(string(addr))
+	if err != nil {
+		grpcc.logger.WithError(err).WithFields(logrus.Fields{
+			"method":      "DeleteUser",
+			"server_addr": addr,
+		}).Error("grpc: error dialing.")
+		return err
+	}
+	defer conn.Close()
+
+	_, err = typesv1.NewDkronClient(conn).DeleteUser(context.Background(), &typesv1.DeleteUserRequest{Username: username})
+	return err
+}
+
+// SetNotificationSettings calls the leader to store the notification settings
+func (grpcc *GRPCClient) SetNotificationSettings(settings *typesv1.NotificationSettings) error {
+	addr := grpcc.agent.Leader()
+
+	// Initiate a connection with the server
+	conn, err := grpcc.Connect(string(addr))
+	if err != nil {
+		grpcc.logger.WithError(err).WithFields(logrus.Fields{
+			"method":      "SetNotificationSettings",
+			"server_addr": addr,
+		}).Error("grpc: error dialing.")
+		return err
+	}
+	defer conn.Close()
+
+	_, err = typesv1.NewDkronClient(conn).SetNotificationSettings(context.Background(), settings)
+	return err
 }

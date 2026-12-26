@@ -15,8 +15,11 @@ const classes = {
     logo: `${PREFIX}-logo`
 };
 
-const StyledAppBar = styled(AppBar)(({ theme }) => ({
-    backgroundColor: theme.palette.primary.main,
+// The root is a wrapper around the bar when the layout uses appBarAlwaysOn
+const StyledAppBar = styled(AppBar)({
+    '& .RaAppBar-appBar': {
+        borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+    },
     '& .RaAppBar-toolbar': {
         minHeight: 64,
     },
@@ -33,7 +36,7 @@ const StyledAppBar = styled(AppBar)(({ theme }) => ({
         maxWidth: "110px",
         filter: 'brightness(0) invert(1)',
     },
-}));
+});
 
 const CustomUserMenu = (props: any) => (
     <UserMenu {...props}>
@@ -56,12 +59,9 @@ const CustomAppBar = (props: any) => {
     return (
         <StyledAppBar
             {...props}
+            color="primary"
             elevation={0}
             userMenu={<CustomUserMenu />}
-            sx={{
-                borderBottom: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.1)',
-            }}
         >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Link to="/" style={{ display: 'flex', alignItems: 'center' }}>

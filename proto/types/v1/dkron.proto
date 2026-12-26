@@ -132,6 +132,45 @@ message GetActiveExecutionsResponse {
   repeated Execution executions = 1;
 }
 
+message User {
+  string username = 1;
+  string password_hash = 2;
+  string role = 3;
+}
+
+message SetUserRequest {
+  // An empty password_hash keeps the stored one when updating.
+  User user = 1;
+  // create fails if the user exists, otherwise the user must exist.
+  bool create = 2;
+}
+
+message DeleteUserRequest {
+  string username = 1;
+}
+
+message EmailNotification {
+  bool enabled = 1;
+  string host = 2;
+  uint32 port = 3;
+  string username = 4;
+  string password = 5;
+  string from = 6;
+  // to receives the notifications of jobs without an owner email.
+  string to = 7;
+}
+
+message TelegramNotification {
+  bool enabled = 1;
+  string bot_token = 2;
+  string chat_id = 3;
+}
+
+message NotificationSettings {
+  EmailNotification email = 1;
+  TelegramNotification telegram = 2;
+}
+
 // buf:lint:ignore SERVICE_SUFFIX
 // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
 // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
@@ -153,4 +192,11 @@ service Dkron {
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc SetExecution(Execution) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc SetUser(SetUserRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc SetNotificationSettings(NotificationSettings) returns (google.protobuf.Empty);
 }

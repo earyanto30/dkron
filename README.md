@@ -39,7 +39,8 @@ The best way to test and develop dkron is using docker, you will need [Docker](h
 compose installed before proceeding.
 
 ```bash
-docker compose up -d
+echo "DKRON_AUTH_ADMIN_PASSWORD=$(openssl rand -hex 12)" >> .env  # first time only, password of the admin user
+docker compose up -d --build
 ```
 
 The UI should be available on http://localhost:8080/ui.
@@ -53,7 +54,6 @@ To add jobs to the system read the [API docs](https://dkron.io/api/).
 To add more Dkron instances to the cluster:
 
 ```bash
-docker compose up -d --scale dkron-server=4
 docker compose up -d --scale dkron-agent=10
 ```
 

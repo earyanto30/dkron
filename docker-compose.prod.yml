@@ -1,0 +1,56 @@
+services:
+  dkron-server:
+    image: registry.kalgenlab.co.id/library/dkron:latest
+    build: .
+    # The Raft data belongs to this node name, it must survive recreating the container
+    hostname: dkron-server
+    command:
+      - agent
+      - --server
+      - --bootstrap-expect=1
+      - --data-dir=/var/lib/dkron
+      - --log-level=info
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    environment:
+      - GODEBUG=netdns=go
+      - DKRON_AUTH=true
+      - DKRON_AUTH_ADMIN_PASSWORD=${DKRON_AUTH_ADMIN_PASSWORD:?set it in .env}
+    volumes:
+      - dkron-data:/var/lib/dkron
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - dkron-net
+
+  dkron-agent:
+    image: registry.kalgenlab.co.id/library/dkron:latest
+    command:
+      - agent
+      - --retry-join=dkron-server:8946
+      - --tag
+      - docker=true
+      - --log-level=info
+    restart: unless-stopped
+    environment:
+      - GODEBUG=netdns=go
+    volumes:
+      # Lets jobs use the docker executor. It gives them full control of the host
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      dkron-server:
+        condition: service_healthy
+    networks:
+      - dkron-net
+
+volumes:
+  dkron-data:
+
+networks:
+  dkron-net:
+    driver: bridge

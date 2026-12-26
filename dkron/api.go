@@ -69,7 +69,7 @@ func (h *HTTPTransport) ServeHTTP() {
 
 	h.APIRoutes(rootPath)
 	if h.agent.config.UI {
-		h.UI(rootPath, false)
+		h.UI(rootPath, h.agent.config.Auth)
 	}
 
 	h.logger.WithFields(logrus.Fields{
@@ -94,7 +94,13 @@ func useCORS(engine *gin.Engine) {
 
 // APIRoutes registers the api routes on the gin RouterGroup.
 func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerFunc) {
-	r.GET("/debug/vars", expvar.Handler())
+	if h.agent.config.Auth {
+		middleware = append(middleware, h.authMiddleware)
+		r.POST("/v1/login", h.loginHandler)
+	}
+	protected := r.Group("/", middleware...)
+
+	protected.GET("/debug/vars", expvar.Handler())
 
 	h.Engine.GET("/health", func(c *gin.Context) {
 		healthy := true
@@ -137,9 +143,8 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 		r.GET("/metrics", gin.WrapH(h.prometheusHandler()))
 	}
 
-	r.GET("/v1", h.indexHandler)
-	v1 := r.Group("/v1")
-	v1.Use(middleware...)
+	protected.GET("/v1", h.indexHandler)
+	v1 := protected.Group("/v1")
 	v1.GET("/", h.indexHandler)
 	v1.GET("/members", h.membersHandler)
 	v1.GET("/leader", h.leaderHandler)
@@ -154,6 +159,18 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 	v1.POST("/unpause", h.unpauseHandler)
 
 	v1.GET("/stats", h.statsHandler)
+
+	v1.GET("/notifications", h.notificationsGetHandler)
+	v1.PUT("/notifications", h.notificationsSetHandler)
+	v1.POST("/notifications/:type/test", h.notificationsTestHandler)
+
+	if h.agent.config.Auth {
+		v1.GET("/users", h.usersHandler)
+		v1.POST("/users", h.userSetHandler)
+		v1.GET("/users/:username", h.userGetHandler)
+		v1.PUT("/users/:username", h.userSetHandler)
+		v1.DELETE("/users/:username", h.userDeleteHandler)
+	}
 
 	v1.POST("/jobs", h.jobCreateOrUpdateHandler)
 	v1.PATCH("/jobs", h.jobCreateOrUpdateHandler)

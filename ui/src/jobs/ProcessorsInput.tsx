@@ -179,6 +179,7 @@ export const ProcessorsInput = () => {
                                             {...params}
                                             label="Processor"
                                             size="small"
+                                            margin="none"
                                             helperText="Select an installed processor or enter a custom plugin name."
                                         />
                                     )}

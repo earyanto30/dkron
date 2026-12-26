@@ -28,6 +28,9 @@ const (
 	jobsPrefix       = "jobs"
 	executionsPrefix = "executions"
 	statsPrefix      = "stats"
+	usersPrefix      = "users"
+
+	notificationSettingsKey = "settings:notifications"
 )
 
 var (
@@ -841,6 +844,11 @@ func (s *Store) Restore(r io.ReadCloser) error {
 	_, span := s.tracer.Start(context.Background(), "buntdb.restore.snapshot")
 	defer span.End()
 
+	// Load only adds keys. Without this, users and jobs deleted while this node
+	// was disconnected would come back.
+	if err := s.db.Update(func(tx *buntdb.Tx) error { return tx.DeleteAll() }); err != nil {
+		return err
+	}
 	return s.db.Load(r)
 }
 
@@ -1031,4 +1039,161 @@ func (s *Store) GetExecutionStats(ctx context.Context, days int) (*ExecutionStat
 	})
 
 	return stats, err
+}
+
+// SetUser creates or updates a user. When updating, an empty password hash keeps the stored one.
+func (s *Store) SetUser(ctx context.Context, user *dkronpb.User, create bool) error {
+	_, span := s.tracer.Start(ctx, "buntdb.set.user")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		current, err := getUserTx(tx, user.Username)
+		if err != nil && err != ErrUserNotFound {
+			return err
+		}
+		if create && current != nil {
+			return ErrUserExists
+		}
+		if !create {
+			if current == nil {
+				return ErrUserNotFound
+			}
+			if user.PasswordHash == "" {
+				user.PasswordHash = current.PasswordHash
+			}
+			if user.Role != RoleAdmin {
+				if err := checkNotLastAdminTx(tx, current); err != nil {
+					return err
+				}
+			}
+		}
+
+		b, err := json.Marshal(user)
+		if err != nil {
+			return err
+		}
+		_, _, err = tx.Set(usersPrefix+":"+user.Username, string(b), nil)
+		return err
+	})
+}
+
+// DeleteUser deletes a user, unless it is the last admin.
+func (s *Store) DeleteUser(ctx context.Context, username string) error {
+	_, span := s.tracer.Start(ctx, "buntdb.delete.user")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		user, err := getUserTx(tx, username)
+		if err != nil {
+			return err
+		}
+		if err := checkNotLastAdminTx(tx, user); err != nil {
+			return err
+		}
+		_, err = tx.Delete(usersPrefix + ":" + username)
+		return err
+	})
+}
+
+// GetUser returns a user, or ErrUserNotFound.
+func (s *Store) GetUser(ctx context.Context, username string) (*dkronpb.User, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.user")
+	defer span.End()
+
+	var user *dkronpb.User
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		user, err = getUserTx(tx, username)
+		return err
+	})
+	return user, err
+}
+
+// GetUsers returns all users sorted by username.
+func (s *Store) GetUsers(ctx context.Context) ([]*dkronpb.User, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.users")
+	defer span.End()
+
+	var users []*dkronpb.User
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		users, err = getUsersTx(tx)
+		return err
+	})
+	return users, err
+}
+
+func getUserTx(tx *buntdb.Tx, username string) (*dkronpb.User, error) {
+	item, err := tx.Get(usersPrefix + ":" + username)
+	if err == buntdb.ErrNotFound {
+		return nil, ErrUserNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	user := &dkronpb.User{}
+	return user, json.Unmarshal([]byte(item), user)
+}
+
+func getUsersTx(tx *buntdb.Tx) ([]*dkronpb.User, error) {
+	users := []*dkronpb.User{}
+	var decodeErr error
+	err := tx.AscendKeys(usersPrefix+":*", func(_, item string) bool {
+		user := &dkronpb.User{}
+		if decodeErr = json.Unmarshal([]byte(item), user); decodeErr != nil {
+			return false
+		}
+		users = append(users, user)
+		return true
+	})
+	return users, errors.Join(err, decodeErr)
+}
+
+func checkNotLastAdminTx(tx *buntdb.Tx, user *dkronpb.User) error {
+	if user.Role != RoleAdmin {
+		return nil
+	}
+	users, err := getUsersTx(tx)
+	if err != nil {
+		return err
+	}
+	for _, u := range users {
+		if u.Role == RoleAdmin && u.Username != user.Username {
+			return nil
+		}
+	}
+	return ErrLastAdmin
+}
+
+// SetNotificationSettings stores the notification settings.
+func (s *Store) SetNotificationSettings(ctx context.Context, settings *dkronpb.NotificationSettings) error {
+	_, span := s.tracer.Start(ctx, "buntdb.set.notification_settings")
+	defer span.End()
+
+	b, err := json.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		_, _, err := tx.Set(notificationSettingsKey, string(b), nil)
+		return err
+	})
+}
+
+// GetNotificationSettings returns the notification settings, or nil if they were never saved.
+func (s *Store) GetNotificationSettings(ctx context.Context) (*dkronpb.NotificationSettings, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.notification_settings")
+	defer span.End()
+
+	var item string
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		item, err = tx.Get(notificationSettingsKey)
+		return err
+	})
+	if err == buntdb.ErrNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	settings := &dkronpb.NotificationSettings{}
+	return settings, json.Unmarshal([]byte(item), settings)
 }

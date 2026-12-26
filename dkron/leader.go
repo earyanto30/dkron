@@ -240,6 +240,13 @@ func (a *Agent) establishLeadership(stopCh chan struct{}) error {
 		a.logger.WithError(err).Warn("leader: Failed to reconcile running execution orphans")
 	}
 
+	if a.config.Auth {
+		// Jobs must keep running even if nobody can log in
+		if err := a.createInitialAdmin(ctx); err != nil {
+			a.logger.WithError(err).Error("leader: Unable to create the initial admin user")
+		}
+	}
+
 	return a.sched.Start(jobs, a)
 }
 

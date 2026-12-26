@@ -19,7 +19,8 @@ import {
 import logo from './images/dkron-logo.png';
 
 const LoginPage = (props: LoginFormProps) => {
-    const [token, setToken] = useState('');
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
     const login = useLogin();
     const notify = useNotify();
     const { className } = props;
@@ -28,9 +29,9 @@ const LoginPage = (props: LoginFormProps) => {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        login({ token }).catch(() => {
+        login({ username, password }).catch((error) => {
             setLoading(false);
-            notify('Invalid token');
+            notify(error?.message || 'Unable to sign in', { type: 'error' });
         });
     };
 
@@ -74,15 +75,33 @@ const LoginPage = (props: LoginFormProps) => {
                 <form onSubmit={handleSubmit} className={className}>
                     <CardContent className={LoginFormClasses.content}>
                         <TextField
-                            name="token"
-                            label="Access Token"
-                            type="password"
-                            value={token}
-                            onChange={e => setToken(e.target.value)}
+                            name="username"
+                            label="Username"
+                            autoComplete="username"
+                            value={username}
+                            onChange={e => setUsername(e.target.value)}
+                            required
                             fullWidth
                             variant="outlined"
                             margin="normal"
                             autoFocus
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    borderRadius: 2,
+                                }
+                            }}
+                        />
+                        <TextField
+                            name="password"
+                            label="Password"
+                            type="password"
+                            autoComplete="current-password"
+                            value={password}
+                            onChange={e => setPassword(e.target.value)}
+                            required
+                            fullWidth
+                            variant="outlined"
+                            margin="normal"
                             sx={{
                                 '& .MuiOutlinedInput-root': {
                                     borderRadius: 2,

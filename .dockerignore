@@ -1,3 +1,4 @@
+.git
 docs
 static
 site
@@ -11,3 +12,5 @@ dkron-*
 main
 *.data
 node_modules
+**/node_modules
+.env

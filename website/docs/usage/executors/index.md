@@ -25,6 +25,7 @@ These executors are available as separate plugins in the open source version:
 
 | Executor | Description | Use Case |
 |----------|-------------|----------|
+| [Docker](/docs/usage/executors/docker) | Runs containers on target nodes | Isolated execution environments |
 | [Kafka](/docs/usage/executors/kafka) | Produces messages to Kafka topics | Event-driven architectures, data pipelines |
 | [NATS](/docs/usage/executors/nats) | Publishes messages to NATS servers | Microservices communication, event publishing |
 | [RabbitMQ](/docs/usage/executors/rabbitmq) | Sends messages to RabbitMQ exchanges | Message queuing, work distribution |
@@ -37,7 +38,6 @@ These executors are available as separate plugins in the open source version:
 
 | Executor | Description | Use Case |
 |----------|-------------|----------|
-| Docker | Runs containers and commands within containers | Isolated execution environments |
 | AWS ECS | Runs tasks on Amazon ECS clusters | Serverless job execution in AWS |
 
 ## Executor Architecture

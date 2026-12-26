@@ -4,6 +4,8 @@ import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import { createHashHistory } from "history";
 
 import jobs from './jobs';
+import users from './users';
+import notifications from './notifications';
 import { BusyList } from './executions/BusyList';
 import { Layout } from './layout';
 import dataProvider from './dataProvider';
@@ -40,6 +42,8 @@ export const App = () => <Admin
     <Resource name="busy" options={{ label: 'Busy' }} list={BusyList} icon={PlayCircleOutlineIcon} />
     <Resource name="executions" />
     <Resource name="members" />
+    <Resource name="notifications" {...notifications} />
+    {window.DKRON_ACL_ENABLED ? <Resource name="users" {...users} /> : null}
     <CustomRoutes>
         <Route path="/settings" element={<Settings />} />
     </CustomRoutes>

@@ -2,6 +2,7 @@ package dkron
 
 import (
 	"bytes"
+	"crypto/tls"
 	"fmt"
 	"io/ioutil"
 	"net/http"
@@ -160,7 +161,14 @@ func (n *notifier) sendExecutionEmail() error {
 	}
 
 	serverAddr := fmt.Sprintf("%s:%d", n.Config.MailHost, n.Config.MailPort)
-	if err := e.Send(serverAddr, n.auth()); err != nil {
+	send := func() error { return e.Send(serverAddr, n.auth()) }
+	if n.Config.MailPort == 465 {
+		// This port expects TLS from the start, the others upgrade the connection if possible
+		send = func() error {
+			return e.SendWithTLS(serverAddr, n.auth(), &tls.Config{ServerName: n.Config.MailHost})
+		}
+	}
+	if err := send(); err != nil {
 		return fmt.Errorf("notifier: Error sending email %s", err)
 	}
 

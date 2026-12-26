@@ -47,7 +47,7 @@ import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput
 import { pagePadding } from '../layout/Page';
 
 const executorChoices = [
-    'shell', 'http', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
+    'shell', 'http', 'docker', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
 ];
 
 const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = {
@@ -61,6 +61,10 @@ const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = 
             'tlsNoVerifyPeer', 'tlsRootCAsFile', 'tlsCertificateFile', 'tlsCertificateKeyFile',
         ],
         defaults: { method: 'GET', url: '', timeout: '30', expectCode: '200' },
+    },
+    docker: {
+        keys: ['image', 'command', 'env', 'volumes', 'timeout'],
+        defaults: { image: '', command: '', timeout: '10m' },
     },
     grpc: {
         keys: ['url', 'body', 'headers', 'timeout', 'expectCode'],
@@ -373,6 +377,7 @@ const validateJob = (values: Record<string, any>) => {
     const requiredConfigKeys: Record<string, string[]> = {
         shell: ['command'],
         http: ['method', 'url'],
+        docker: ['image'],
         grpc: ['url'],
         kafka: ['brokerAddress', 'topic'],
         nats: ['url', 'subject'],
@@ -462,7 +467,7 @@ const JobForm = ({ creating }: { creating: boolean }) => (
                     source="owner_email"
                     label="Notification email"
                     type="email"
-                    helperText="Email address used by configured notification integrations."
+                    helperText="Receives the email notifications of this job. Leave empty to use the default recipient."
                 />
             </FieldGrid>
         </SectionCard>

@@ -64,11 +64,10 @@ make ui
 # Start development cluster with live reload
 docker compose -f docker-compose.dev.yml up
 
-# Start production-like cluster
-docker compose up -d
+# Start the production setup (needs DKRON_AUTH_ADMIN_PASSWORD in .env)
+docker compose up -d --build
 
 # Scale the cluster
-docker compose up -d --scale dkron-server=4
 docker compose up -d --scale dkron-agent=10
 
 # Access UI at http://localhost:8080/ui

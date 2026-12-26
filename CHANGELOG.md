@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Features
+
+- Add optional username and password login with viewer, operator and admin roles
+- Add Docker executor
+- Add Telegram notifications, and a page to configure Telegram and email
+
+### Changes
+
+- A notification that fails no longer stops dependent jobs from running
+
 ## [3.2.7] - 2023-12-09
 
 ### Changes

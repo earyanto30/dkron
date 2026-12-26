@@ -56,6 +56,21 @@ func (h *HTTPTransport) UI(r *gin.RouterGroup, aclEnabled bool) {
 		if err == nil && p != "/" && p != "/index.html" {
 			ctx.FileFromFS(p, http.FS(assets))
 		} else {
+			data := gin.H{
+				"DKRON_API_URL":          fmt.Sprintf("../%s", apiPathPrefix),
+				"DKRON_LEADER":           "",
+				"DKRON_TOTAL_JOBS":       "",
+				"DKRON_FAILED_JOBS":      "",
+				"DKRON_UNTRIGGERED_JOBS": "",
+				"DKRON_SUCCESSFUL_JOBS":  "",
+				"DKRON_ACL_ENABLED":      aclEnabled,
+			}
+			if aclEnabled {
+				// This page is served before login, the UI loads the rest from the API
+				ctx.HTML(http.StatusOK, "index.html", data)
+				return
+			}
+
 			jobs, err := h.agent.Store.GetJobs(ctx.Request.Context(), nil)
 			if err != nil {
 				h.logger.Error(err)
@@ -80,15 +95,12 @@ func (h *HTTPTransport) UI(r *gin.RouterGroup, aclEnabled bool) {
 			} else {
 				ln = l.Name
 			}
-			ctx.HTML(http.StatusOK, "index.html", gin.H{
-				"DKRON_API_URL":          fmt.Sprintf("../%s", apiPathPrefix),
-				"DKRON_LEADER":           ln,
-				"DKRON_TOTAL_JOBS":       totalJobs,
-				"DKRON_FAILED_JOBS":      failedJobs,
-				"DKRON_UNTRIGGERED_JOBS": untriggeredJobs,
-				"DKRON_SUCCESSFUL_JOBS":  successfulJobs,
-				"DKRON_ACL_ENABLED":      aclEnabled,
-			})
+			data["DKRON_LEADER"] = ln
+			data["DKRON_TOTAL_JOBS"] = totalJobs
+			data["DKRON_FAILED_JOBS"] = failedJobs
+			data["DKRON_UNTRIGGERED_JOBS"] = untriggeredJobs
+			data["DKRON_SUCCESSFUL_JOBS"] = successfulJobs
+			ctx.HTML(http.StatusOK, "index.html", data)
 		}
 	})
 }

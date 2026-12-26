@@ -308,10 +308,12 @@ func (grpcs *GRPCServer) completeExecution(ctx context.Context, execDoneReq *typ
 		return nil, err
 	}
 
-	// Send notification
-	if err := SendPostNotifications(grpcs.agent.config, execution, exg, job, grpcs.logger); err != nil {
-		return nil, err
-	}
+	// Notifications can be slow or fail, that must not affect the result or the dependent jobs
+	go func() {
+		if err := grpcs.agent.sendPostNotifications(execution, exg, job); err != nil {
+			grpcs.logger.WithError(err).WithField("job", execution.JobName).Error("grpc: Error sending notifications")
+		}
+	}()
 
 	// Jobs that have dependent jobs are a bit more expensive because we need to call the Status() method for every execution.
 	// Check first if there's dependent jobs and then check for the job status to begin execution dependent jobs on success.
@@ -481,5 +483,35 @@ func (grpcs *GRPCServer) SetExecution(ctx context.Context, execution *typesv1.Ex
 		return nil, err
 	}
 
+	return new(emptypb.Empty), nil
+}
+
+// SetUser creates or updates a user in the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) SetUser(ctx context.Context, req *typesv1.SetUserRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "set_user"}, time.Now())
+	if err := grpcs.agent.applyCommand(SetUserType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
+// DeleteUser deletes a user from the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) DeleteUser(ctx context.Context, req *typesv1.DeleteUserRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "delete_user"}, time.Now())
+	if err := grpcs.agent.applyCommand(DeleteUserType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
+// SetNotificationSettings stores the notification settings in the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) SetNotificationSettings(ctx context.Context, settings *typesv1.NotificationSettings) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "set_notification_settings"}, time.Now())
+	if err := grpcs.agent.applyCommand(SetNotificationSettingsType, settings); err != nil {
+		return nil, err
+	}
 	return new(emptypb.Empty), nil
 }

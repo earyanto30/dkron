@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Box, Card, CardContent, Typography } from '@mui/material';
 import { List, Datagrid, TextField, Title } from 'react-admin';
 import { TagsField } from '../TagsField';
@@ -10,6 +11,7 @@ import DnsIcon from '@mui/icons-material/Dns';
 import ExecutionStatsChart from './ExecutionStatsChart';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import { PageContainer, PageHeader } from '../layout/Page';
+import { apiUrl, httpClient } from '../dataProvider';
 
 const selectRowDisabled = () => false;
 
@@ -27,7 +29,43 @@ const fakeProps = {
     resource: "members"
 };
 
+const pageSummary = {
+    leader: window.DKRON_LEADER || 'devel',
+    total: window.DKRON_TOTAL_JOBS || '0',
+    success: window.DKRON_SUCCESSFUL_JOBS || '0',
+    failed: window.DKRON_FAILED_JOBS || '0',
+    untriggered: window.DKRON_UNTRIGGERED_JOBS || '0',
+};
+
+const countJobs = async (status: string) => {
+    const { headers } = await httpClient(`${apiUrl}/jobs?status=${status}&_start=0&_end=0`);
+    return headers.get('x-total-count') || '0';
+};
+
+// With authentication enabled the page is served before login, without cluster data.
+const useSummary = () => {
+    const [summary, setSummary] = useState(
+        window.DKRON_ACL_ENABLED
+            ? { leader: '…', total: '…', success: '…', failed: '…', untriggered: '…' }
+            : pageSummary
+    );
+    useEffect(() => {
+        if (!window.DKRON_ACL_ENABLED) return;
+        const set = (key: string) => (value: string) =>
+            setSummary(current => ({ ...current, [key]: value }));
+        const load = (key: string, value: Promise<string>) =>
+            value.then(set(key), () => set(key)('unavailable'));
+        load('leader', httpClient(`${apiUrl}/leader`).then(({ json }) => json.Name));
+        load('total', countJobs(''));
+        load('success', countJobs('success'));
+        load('failed', countJobs('failed'));
+        load('untriggered', countJobs('untriggered'));
+    }, []);
+    return summary;
+};
+
 const Dashboard = () => {
+    const summary = useSummary();
     return (
         <PageContainer>
             <Title title="Dashboard" />
@@ -51,11 +89,11 @@ const Dashboard = () => {
                     mb: { xs: 3, md: 4 }
                 }}
             >
-                <Leader value={window.DKRON_LEADER || "devel"} />
-                <TotalJobs value={window.DKRON_TOTAL_JOBS || "0"} />
-                <SuccessfulJobs value={window.DKRON_SUCCESSFUL_JOBS || "0"} />
-                <FailedJobs value={window.DKRON_FAILED_JOBS || "0"} />
-                <UntriggeredJobs value={window.DKRON_UNTRIGGERED_JOBS || "0"} />
+                <Leader value={summary.leader} />
+                <TotalJobs value={summary.total} />
+                <SuccessfulJobs value={summary.success} />
+                <FailedJobs value={summary.failed} />
+                <UntriggeredJobs value={summary.untriggered} />
             </Box>
 
             <Box sx={{ mb: { xs: 3, md: 4 } }}>

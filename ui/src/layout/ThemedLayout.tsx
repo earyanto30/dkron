@@ -51,6 +51,7 @@ const ThemedLayout = (props: LayoutProps) => {
         <Layout
             {...props}
             appBar={AppBar}
+            appBarAlwaysOn
             sidebar={StyledSidebar}
             sx={{
                 width: '100%',

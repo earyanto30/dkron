@@ -22,18 +22,21 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Dkron_GetJob_FullMethodName               = "/types.v1.Dkron/GetJob"
-	Dkron_ExecutionDone_FullMethodName        = "/types.v1.Dkron/ExecutionDone"
-	Dkron_Leave_FullMethodName                = "/types.v1.Dkron/Leave"
-	Dkron_SetJob_FullMethodName               = "/types.v1.Dkron/SetJob"
-	Dkron_DeleteJob_FullMethodName            = "/types.v1.Dkron/DeleteJob"
-	Dkron_RunJob_FullMethodName               = "/types.v1.Dkron/RunJob"
-	Dkron_DeleteExecutions_FullMethodName     = "/types.v1.Dkron/DeleteExecutions"
-	Dkron_ToggleJob_FullMethodName            = "/types.v1.Dkron/ToggleJob"
-	Dkron_RaftGetConfiguration_FullMethodName = "/types.v1.Dkron/RaftGetConfiguration"
-	Dkron_RaftRemovePeerByID_FullMethodName   = "/types.v1.Dkron/RaftRemovePeerByID"
-	Dkron_GetActiveExecutions_FullMethodName  = "/types.v1.Dkron/GetActiveExecutions"
-	Dkron_SetExecution_FullMethodName         = "/types.v1.Dkron/SetExecution"
+	Dkron_GetJob_FullMethodName                  = "/types.v1.Dkron/GetJob"
+	Dkron_ExecutionDone_FullMethodName           = "/types.v1.Dkron/ExecutionDone"
+	Dkron_Leave_FullMethodName                   = "/types.v1.Dkron/Leave"
+	Dkron_SetJob_FullMethodName                  = "/types.v1.Dkron/SetJob"
+	Dkron_DeleteJob_FullMethodName               = "/types.v1.Dkron/DeleteJob"
+	Dkron_RunJob_FullMethodName                  = "/types.v1.Dkron/RunJob"
+	Dkron_DeleteExecutions_FullMethodName        = "/types.v1.Dkron/DeleteExecutions"
+	Dkron_ToggleJob_FullMethodName               = "/types.v1.Dkron/ToggleJob"
+	Dkron_RaftGetConfiguration_FullMethodName    = "/types.v1.Dkron/RaftGetConfiguration"
+	Dkron_RaftRemovePeerByID_FullMethodName      = "/types.v1.Dkron/RaftRemovePeerByID"
+	Dkron_GetActiveExecutions_FullMethodName     = "/types.v1.Dkron/GetActiveExecutions"
+	Dkron_SetExecution_FullMethodName            = "/types.v1.Dkron/SetExecution"
+	Dkron_SetUser_FullMethodName                 = "/types.v1.Dkron/SetUser"
+	Dkron_DeleteUser_FullMethodName              = "/types.v1.Dkron/DeleteUser"
+	Dkron_SetNotificationSettings_FullMethodName = "/types.v1.Dkron/SetNotificationSettings"
 )
 
 // DkronClient is the client API for Dkron service.
@@ -61,6 +64,13 @@ type DkronClient interface {
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetExecution(ctx context.Context, in *Execution, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetUser(ctx context.Context, in *SetUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetNotificationSettings(ctx context.Context, in *NotificationSettings, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type dkronClient struct {
@@ -191,6 +201,36 @@ func (c *dkronClient) SetExecution(ctx context.Context, in *Execution, opts ...g
 	return out, nil
 }
 
+func (c *dkronClient) SetUser(ctx context.Context, in *SetUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_SetUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_DeleteUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) SetNotificationSettings(ctx context.Context, in *NotificationSettings, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_SetNotificationSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DkronServer is the server API for Dkron service.
 // All implementations must embed UnimplementedDkronServer
 // for forward compatibility.
@@ -216,6 +256,13 @@ type DkronServer interface {
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetExecution(context.Context, *Execution) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetUser(context.Context, *SetUserRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteUser(context.Context, *DeleteUserRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetNotificationSettings(context.Context, *NotificationSettings) (*emptypb.Empty, error)
 	mustEmbedUnimplementedDkronServer()
 }
 
@@ -261,6 +308,15 @@ func (UnimplementedDkronServer) GetActiveExecutions(context.Context, *emptypb.Em
 }
 func (UnimplementedDkronServer) SetExecution(context.Context, *Execution) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetExecution not implemented")
+}
+func (UnimplementedDkronServer) SetUser(context.Context, *SetUserRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetUser not implemented")
+}
+func (UnimplementedDkronServer) DeleteUser(context.Context, *DeleteUserRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteUser not implemented")
+}
+func (UnimplementedDkronServer) SetNotificationSettings(context.Context, *NotificationSettings) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetNotificationSettings not implemented")
 }
 func (UnimplementedDkronServer) mustEmbedUnimplementedDkronServer() {}
 func (UnimplementedDkronServer) testEmbeddedByValue()               {}
@@ -499,6 +555,60 @@ func _Dkron_SetExecution_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Dkron_SetUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).SetUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_SetUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).SetUser(ctx, req.(*SetUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_DeleteUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).DeleteUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_DeleteUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).DeleteUser(ctx, req.(*DeleteUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_SetNotificationSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotificationSettings)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).SetNotificationSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_SetNotificationSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).SetNotificationSettings(ctx, req.(*NotificationSettings))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Dkron_ServiceDesc is the grpc.ServiceDesc for Dkron service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -553,6 +663,18 @@ var Dkron_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetExecution",
 			Handler:    _Dkron_SetExecution_Handler,
+		},
+		{
+			MethodName: "SetUser",
+			Handler:    _Dkron_SetUser_Handler,
+		},
+		{
+			MethodName: "DeleteUser",
+			Handler:    _Dkron_DeleteUser_Handler,
+		},
+		{
+			MethodName: "SetNotificationSettings",
+			Handler:    _Dkron_SetNotificationSettings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

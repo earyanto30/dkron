@@ -1253,6 +1253,369 @@ func (x *GetActiveExecutionsResponse) GetExecutions() []*Execution {
 	return nil
 }
 
+type User struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	PasswordHash  string                 `protobuf:"bytes,2,opt,name=password_hash,json=passwordHash,proto3" json:"password_hash,omitempty"`
+	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *User) Reset() {
+	*x = User{}
+	mi := &file_types_v1_dkron_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *User) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*User) ProtoMessage() {}
+
+func (x *User) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_dkron_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use User.ProtoReflect.Descriptor instead.
+func (*User) Descriptor() ([]byte, []int) {
+	return file_types_v1_dkron_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *User) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *User) GetPasswordHash() string {
+	if x != nil {
+		return x.PasswordHash
+	}
+	return ""
+}
+
+func (x *User) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+type SetUserRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An empty password_hash keeps the stored one when updating.
+	User *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	// create fails if the user exists, otherwise the user must exist.
+	Create        bool `protobuf:"varint,2,opt,name=create,proto3" json:"create,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserRequest) Reset() {
+	*x = SetUserRequest{}
+	mi := &file_types_v1_dkron_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserRequest) ProtoMessage() {}
+
+func (x *SetUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_dkron_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserRequest.ProtoReflect.Descriptor instead.
+func (*SetUserRequest) Descriptor() ([]byte, []int) {
+	return file_types_v1_dkron_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *SetUserRequest) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *SetUserRequest) GetCreate() bool {
+	if x != nil {
+		return x.Create
+	}
+	return false
+}
+
+type DeleteUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteUserRequest) Reset() {
+	*x = DeleteUserRequest{}
+	mi := &file_types_v1_dkron_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteUserRequest) ProtoMessage() {}
+
+func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_dkron_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteUserRequest.ProtoReflect.Descriptor instead.
+func (*DeleteUserRequest) Descriptor() ([]byte, []int) {
+	return file_types_v1_dkron_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *DeleteUserRequest) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+type EmailNotification struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Enabled  bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Host     string                 `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
+	Port     uint32                 `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
+	Username string                 `protobuf:"bytes,4,opt,name=username,proto3" json:"username,omitempty"`
+	Password string                 `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	From     string                 `protobuf:"bytes,6,opt,name=from,proto3" json:"from,omitempty"`
+	// to receives the notifications of jobs without an owner email.
+	To            string `protobuf:"bytes,7,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmailNotification) Reset() {
+	*x = EmailNotification{}
+	mi := &file_types_v1_dkron_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailNotification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailNotification) ProtoMessage() {}
+
+func (x *EmailNotification) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_dkron_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailNotification.ProtoReflect.Descriptor instead.
+func (*EmailNotification) Descriptor() ([]byte, []int) {
+	return file_types_v1_dkron_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *EmailNotification) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *EmailNotification) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *EmailNotification) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+func (x *EmailNotification) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *EmailNotification) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *EmailNotification) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *EmailNotification) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+type TelegramNotification struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	BotToken      string                 `protobuf:"bytes,2,opt,name=bot_token,json=botToken,proto3" json:"bot_token,omitempty"`
+	ChatId        string                 `protobuf:"bytes,3,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TelegramNotification) Reset() {
+	*x = TelegramNotification{}
+	mi := &file_types_v1_dkron_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TelegramNotification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TelegramNotification) ProtoMessage() {}
+
+func (x *TelegramNotification) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_dkron_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TelegramNotification.ProtoReflect.Descriptor instead.
+func (*TelegramNotification) Descriptor() ([]byte, []int) {
+	return file_types_v1_dkron_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *TelegramNotification) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *TelegramNotification) GetBotToken() string {
+	if x != nil {
+		return x.BotToken
+	}
+	return ""
+}
+
+func (x *TelegramNotification) GetChatId() string {
+	if x != nil {
+		return x.ChatId
+	}
+	return ""
+}
+
+type NotificationSettings struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         *EmailNotification     `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	Telegram      *TelegramNotification  `protobuf:"bytes,2,opt,name=telegram,proto3" json:"telegram,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationSettings) Reset() {
+	*x = NotificationSettings{}
+	mi := &file_types_v1_dkron_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationSettings) ProtoMessage() {}
+
+func (x *NotificationSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_dkron_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationSettings.ProtoReflect.Descriptor instead.
+func (*NotificationSettings) Descriptor() ([]byte, []int) {
+	return file_types_v1_dkron_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *NotificationSettings) GetEmail() *EmailNotification {
+	if x != nil {
+		return x.Email
+	}
+	return nil
+}
+
+func (x *NotificationSettings) GetTelegram() *TelegramNotification {
+	if x != nil {
+		return x.Telegram
+	}
+	return nil
+}
+
 type Job_NullableTime struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	HasValue      bool                   `protobuf:"varint,1,opt,name=has_value,json=hasValue,proto3" json:"has_value,omitempty"`
@@ -1263,7 +1626,7 @@ type Job_NullableTime struct {
 
 func (x *Job_NullableTime) Reset() {
 	*x = Job_NullableTime{}
-	mi := &file_types_v1_dkron_proto_msgTypes[24]
+	mi := &file_types_v1_dkron_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1275,7 +1638,7 @@ func (x *Job_NullableTime) String() string {
 func (*Job_NullableTime) ProtoMessage() {}
 
 func (x *Job_NullableTime) ProtoReflect() protoreflect.Message {
-	mi := &file_types_v1_dkron_proto_msgTypes[24]
+	mi := &file_types_v1_dkron_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +1784,31 @@ const file_types_v1_dkron_proto_rawDesc = "" +
 	"\x1bGetActiveExecutionsResponse\x123\n" +
 	"\n" +
 	"executions\x18\x01 \x03(\v2\x13.types.v1.ExecutionR\n" +
-	"executions2\xee\x06\n" +
+	"executions\"[\n" +
+	"\x04User\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12#\n" +
+	"\rpassword_hash\x18\x02 \x01(\tR\fpasswordHash\x12\x12\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\"L\n" +
+	"\x0eSetUserRequest\x12\"\n" +
+	"\x04user\x18\x01 \x01(\v2\x0e.types.v1.UserR\x04user\x12\x16\n" +
+	"\x06create\x18\x02 \x01(\bR\x06create\"/\n" +
+	"\x11DeleteUserRequest\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\"\xb1\x01\n" +
+	"\x11EmailNotification\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x12\n" +
+	"\x04host\x18\x02 \x01(\tR\x04host\x12\x12\n" +
+	"\x04port\x18\x03 \x01(\rR\x04port\x12\x1a\n" +
+	"\busername\x18\x04 \x01(\tR\busername\x12\x1a\n" +
+	"\bpassword\x18\x05 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04from\x18\x06 \x01(\tR\x04from\x12\x0e\n" +
+	"\x02to\x18\a \x01(\tR\x02to\"f\n" +
+	"\x14TelegramNotification\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1b\n" +
+	"\tbot_token\x18\x02 \x01(\tR\bbotToken\x12\x17\n" +
+	"\achat_id\x18\x03 \x01(\tR\x06chatId\"\x85\x01\n" +
+	"\x14NotificationSettings\x121\n" +
+	"\x05email\x18\x01 \x01(\v2\x1b.types.v1.EmailNotificationR\x05email\x12:\n" +
+	"\btelegram\x18\x02 \x01(\v2\x1e.types.v1.TelegramNotificationR\btelegram2\xc1\b\n" +
 	"\x05Dkron\x12;\n" +
 	"\x06GetJob\x12\x17.types.v1.GetJobRequest\x1a\x18.types.v1.GetJobResponse\x12P\n" +
 	"\rExecutionDone\x12\x1e.types.v1.ExecutionDoneRequest\x1a\x1f.types.v1.ExecutionDoneResponse\x127\n" +
@@ -1434,7 +1821,11 @@ const file_types_v1_dkron_proto_rawDesc = "" +
 	"\x14RaftGetConfiguration\x12\x16.google.protobuf.Empty\x1a&.types.v1.RaftGetConfigurationResponse\x12Q\n" +
 	"\x12RaftRemovePeerByID\x12#.types.v1.RaftRemovePeerByIDRequest\x1a\x16.google.protobuf.Empty\x12T\n" +
 	"\x13GetActiveExecutions\x12\x16.google.protobuf.Empty\x1a%.types.v1.GetActiveExecutionsResponse\x12;\n" +
-	"\fSetExecution\x12\x13.types.v1.Execution\x1a\x16.google.protobuf.EmptyB\x94\x01\n" +
+	"\fSetExecution\x12\x13.types.v1.Execution\x1a\x16.google.protobuf.Empty\x12;\n" +
+	"\aSetUser\x12\x18.types.v1.SetUserRequest\x1a\x16.google.protobuf.Empty\x12A\n" +
+	"\n" +
+	"DeleteUser\x12\x1b.types.v1.DeleteUserRequest\x1a\x16.google.protobuf.Empty\x12Q\n" +
+	"\x17SetNotificationSettings\x12\x1e.types.v1.NotificationSettings\x1a\x16.google.protobuf.EmptyB\x94\x01\n" +
 	"\fcom.types.v1B\n" +
 	"DkronProtoP\x01Z7github.com/distribworks/dkron/v4/types/types/v1;typesv1\xa2\x02\x03TXX\xaa\x02\bTypes.V1\xca\x02\bTypes\\V1\xe2\x02\x14Types\\V1\\GPBMetadata\xea\x02\tTypes::V1b\x06proto3"
 
@@ -1450,7 +1841,7 @@ func file_types_v1_dkron_proto_rawDescGZIP() []byte {
 	return file_types_v1_dkron_proto_rawDescData
 }
 
-var file_types_v1_dkron_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_types_v1_dkron_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_types_v1_dkron_proto_goTypes = []any{
 	(*Job)(nil),                          // 0: types.v1.Job
 	(*PluginConfig)(nil),                 // 1: types.v1.PluginConfig
@@ -1473,69 +1864,84 @@ var file_types_v1_dkron_proto_goTypes = []any{
 	(*RaftGetConfigurationResponse)(nil), // 18: types.v1.RaftGetConfigurationResponse
 	(*RaftRemovePeerByIDRequest)(nil),    // 19: types.v1.RaftRemovePeerByIDRequest
 	(*GetActiveExecutionsResponse)(nil),  // 20: types.v1.GetActiveExecutionsResponse
-	nil,                                  // 21: types.v1.Job.TagsEntry
-	nil,                                  // 22: types.v1.Job.ExecutorConfigEntry
-	nil,                                  // 23: types.v1.Job.MetadataEntry
-	(*Job_NullableTime)(nil),             // 24: types.v1.Job.NullableTime
-	nil,                                  // 25: types.v1.Job.ProcessorsEntry
-	nil,                                  // 26: types.v1.PluginConfig.ConfigEntry
-	(*timestamppb.Timestamp)(nil),        // 27: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                // 28: google.protobuf.Empty
+	(*User)(nil),                         // 21: types.v1.User
+	(*SetUserRequest)(nil),               // 22: types.v1.SetUserRequest
+	(*DeleteUserRequest)(nil),            // 23: types.v1.DeleteUserRequest
+	(*EmailNotification)(nil),            // 24: types.v1.EmailNotification
+	(*TelegramNotification)(nil),         // 25: types.v1.TelegramNotification
+	(*NotificationSettings)(nil),         // 26: types.v1.NotificationSettings
+	nil,                                  // 27: types.v1.Job.TagsEntry
+	nil,                                  // 28: types.v1.Job.ExecutorConfigEntry
+	nil,                                  // 29: types.v1.Job.MetadataEntry
+	(*Job_NullableTime)(nil),             // 30: types.v1.Job.NullableTime
+	nil,                                  // 31: types.v1.Job.ProcessorsEntry
+	nil,                                  // 32: types.v1.PluginConfig.ConfigEntry
+	(*timestamppb.Timestamp)(nil),        // 33: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                // 34: google.protobuf.Empty
 }
 var file_types_v1_dkron_proto_depIdxs = []int32{
-	21, // 0: types.v1.Job.tags:type_name -> types.v1.Job.TagsEntry
-	22, // 1: types.v1.Job.executor_config:type_name -> types.v1.Job.ExecutorConfigEntry
-	23, // 2: types.v1.Job.metadata:type_name -> types.v1.Job.MetadataEntry
-	24, // 3: types.v1.Job.last_success:type_name -> types.v1.Job.NullableTime
-	24, // 4: types.v1.Job.last_error:type_name -> types.v1.Job.NullableTime
-	27, // 5: types.v1.Job.next:type_name -> google.protobuf.Timestamp
-	25, // 6: types.v1.Job.processors:type_name -> types.v1.Job.ProcessorsEntry
-	24, // 7: types.v1.Job.expires_at:type_name -> types.v1.Job.NullableTime
-	24, // 8: types.v1.Job.starts_at:type_name -> types.v1.Job.NullableTime
-	26, // 9: types.v1.PluginConfig.config:type_name -> types.v1.PluginConfig.ConfigEntry
+	27, // 0: types.v1.Job.tags:type_name -> types.v1.Job.TagsEntry
+	28, // 1: types.v1.Job.executor_config:type_name -> types.v1.Job.ExecutorConfigEntry
+	29, // 2: types.v1.Job.metadata:type_name -> types.v1.Job.MetadataEntry
+	30, // 3: types.v1.Job.last_success:type_name -> types.v1.Job.NullableTime
+	30, // 4: types.v1.Job.last_error:type_name -> types.v1.Job.NullableTime
+	33, // 5: types.v1.Job.next:type_name -> google.protobuf.Timestamp
+	31, // 6: types.v1.Job.processors:type_name -> types.v1.Job.ProcessorsEntry
+	30, // 7: types.v1.Job.expires_at:type_name -> types.v1.Job.NullableTime
+	30, // 8: types.v1.Job.starts_at:type_name -> types.v1.Job.NullableTime
+	32, // 9: types.v1.PluginConfig.config:type_name -> types.v1.PluginConfig.ConfigEntry
 	0,  // 10: types.v1.SetJobRequest.job:type_name -> types.v1.Job
 	0,  // 11: types.v1.SetJobResponse.job:type_name -> types.v1.Job
 	0,  // 12: types.v1.DeleteJobResponse.job:type_name -> types.v1.Job
 	0,  // 13: types.v1.GetJobResponse.job:type_name -> types.v1.Job
-	27, // 14: types.v1.Execution.started_at:type_name -> google.protobuf.Timestamp
-	27, // 15: types.v1.Execution.finished_at:type_name -> google.protobuf.Timestamp
+	33, // 14: types.v1.Execution.started_at:type_name -> google.protobuf.Timestamp
+	33, // 15: types.v1.Execution.finished_at:type_name -> google.protobuf.Timestamp
 	8,  // 16: types.v1.ExecutionDoneRequest.execution:type_name -> types.v1.Execution
 	0,  // 17: types.v1.RunJobResponse.job:type_name -> types.v1.Job
 	0,  // 18: types.v1.DeleteExecutionsResponse.job:type_name -> types.v1.Job
 	0,  // 19: types.v1.ToggleJobResponse.job:type_name -> types.v1.Job
 	17, // 20: types.v1.RaftGetConfigurationResponse.servers:type_name -> types.v1.RaftServer
 	8,  // 21: types.v1.GetActiveExecutionsResponse.executions:type_name -> types.v1.Execution
-	27, // 22: types.v1.Job.NullableTime.time:type_name -> google.protobuf.Timestamp
-	1,  // 23: types.v1.Job.ProcessorsEntry.value:type_name -> types.v1.PluginConfig
-	6,  // 24: types.v1.Dkron.GetJob:input_type -> types.v1.GetJobRequest
-	9,  // 25: types.v1.Dkron.ExecutionDone:input_type -> types.v1.ExecutionDoneRequest
-	28, // 26: types.v1.Dkron.Leave:input_type -> google.protobuf.Empty
-	2,  // 27: types.v1.Dkron.SetJob:input_type -> types.v1.SetJobRequest
-	4,  // 28: types.v1.Dkron.DeleteJob:input_type -> types.v1.DeleteJobRequest
-	11, // 29: types.v1.Dkron.RunJob:input_type -> types.v1.RunJobRequest
-	13, // 30: types.v1.Dkron.DeleteExecutions:input_type -> types.v1.DeleteExecutionsRequest
-	15, // 31: types.v1.Dkron.ToggleJob:input_type -> types.v1.ToggleJobRequest
-	28, // 32: types.v1.Dkron.RaftGetConfiguration:input_type -> google.protobuf.Empty
-	19, // 33: types.v1.Dkron.RaftRemovePeerByID:input_type -> types.v1.RaftRemovePeerByIDRequest
-	28, // 34: types.v1.Dkron.GetActiveExecutions:input_type -> google.protobuf.Empty
-	8,  // 35: types.v1.Dkron.SetExecution:input_type -> types.v1.Execution
-	7,  // 36: types.v1.Dkron.GetJob:output_type -> types.v1.GetJobResponse
-	10, // 37: types.v1.Dkron.ExecutionDone:output_type -> types.v1.ExecutionDoneResponse
-	28, // 38: types.v1.Dkron.Leave:output_type -> google.protobuf.Empty
-	3,  // 39: types.v1.Dkron.SetJob:output_type -> types.v1.SetJobResponse
-	5,  // 40: types.v1.Dkron.DeleteJob:output_type -> types.v1.DeleteJobResponse
-	12, // 41: types.v1.Dkron.RunJob:output_type -> types.v1.RunJobResponse
-	14, // 42: types.v1.Dkron.DeleteExecutions:output_type -> types.v1.DeleteExecutionsResponse
-	16, // 43: types.v1.Dkron.ToggleJob:output_type -> types.v1.ToggleJobResponse
-	18, // 44: types.v1.Dkron.RaftGetConfiguration:output_type -> types.v1.RaftGetConfigurationResponse
-	28, // 45: types.v1.Dkron.RaftRemovePeerByID:output_type -> google.protobuf.Empty
-	20, // 46: types.v1.Dkron.GetActiveExecutions:output_type -> types.v1.GetActiveExecutionsResponse
-	28, // 47: types.v1.Dkron.SetExecution:output_type -> google.protobuf.Empty
-	36, // [36:48] is the sub-list for method output_type
-	24, // [24:36] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	21, // 22: types.v1.SetUserRequest.user:type_name -> types.v1.User
+	24, // 23: types.v1.NotificationSettings.email:type_name -> types.v1.EmailNotification
+	25, // 24: types.v1.NotificationSettings.telegram:type_name -> types.v1.TelegramNotification
+	33, // 25: types.v1.Job.NullableTime.time:type_name -> google.protobuf.Timestamp
+	1,  // 26: types.v1.Job.ProcessorsEntry.value:type_name -> types.v1.PluginConfig
+	6,  // 27: types.v1.Dkron.GetJob:input_type -> types.v1.GetJobRequest
+	9,  // 28: types.v1.Dkron.ExecutionDone:input_type -> types.v1.ExecutionDoneRequest
+	34, // 29: types.v1.Dkron.Leave:input_type -> google.protobuf.Empty
+	2,  // 30: types.v1.Dkron.SetJob:input_type -> types.v1.SetJobRequest
+	4,  // 31: types.v1.Dkron.DeleteJob:input_type -> types.v1.DeleteJobRequest
+	11, // 32: types.v1.Dkron.RunJob:input_type -> types.v1.RunJobRequest
+	13, // 33: types.v1.Dkron.DeleteExecutions:input_type -> types.v1.DeleteExecutionsRequest
+	15, // 34: types.v1.Dkron.ToggleJob:input_type -> types.v1.ToggleJobRequest
+	34, // 35: types.v1.Dkron.RaftGetConfiguration:input_type -> google.protobuf.Empty
+	19, // 36: types.v1.Dkron.RaftRemovePeerByID:input_type -> types.v1.RaftRemovePeerByIDRequest
+	34, // 37: types.v1.Dkron.GetActiveExecutions:input_type -> google.protobuf.Empty
+	8,  // 38: types.v1.Dkron.SetExecution:input_type -> types.v1.Execution
+	22, // 39: types.v1.Dkron.SetUser:input_type -> types.v1.SetUserRequest
+	23, // 40: types.v1.Dkron.DeleteUser:input_type -> types.v1.DeleteUserRequest
+	26, // 41: types.v1.Dkron.SetNotificationSettings:input_type -> types.v1.NotificationSettings
+	7,  // 42: types.v1.Dkron.GetJob:output_type -> types.v1.GetJobResponse
+	10, // 43: types.v1.Dkron.ExecutionDone:output_type -> types.v1.ExecutionDoneResponse
+	34, // 44: types.v1.Dkron.Leave:output_type -> google.protobuf.Empty
+	3,  // 45: types.v1.Dkron.SetJob:output_type -> types.v1.SetJobResponse
+	5,  // 46: types.v1.Dkron.DeleteJob:output_type -> types.v1.DeleteJobResponse
+	12, // 47: types.v1.Dkron.RunJob:output_type -> types.v1.RunJobResponse
+	14, // 48: types.v1.Dkron.DeleteExecutions:output_type -> types.v1.DeleteExecutionsResponse
+	16, // 49: types.v1.Dkron.ToggleJob:output_type -> types.v1.ToggleJobResponse
+	18, // 50: types.v1.Dkron.RaftGetConfiguration:output_type -> types.v1.RaftGetConfigurationResponse
+	34, // 51: types.v1.Dkron.RaftRemovePeerByID:output_type -> google.protobuf.Empty
+	20, // 52: types.v1.Dkron.GetActiveExecutions:output_type -> types.v1.GetActiveExecutionsResponse
+	34, // 53: types.v1.Dkron.SetExecution:output_type -> google.protobuf.Empty
+	34, // 54: types.v1.Dkron.SetUser:output_type -> google.protobuf.Empty
+	34, // 55: types.v1.Dkron.DeleteUser:output_type -> google.protobuf.Empty
+	34, // 56: types.v1.Dkron.SetNotificationSettings:output_type -> google.protobuf.Empty
+	42, // [42:57] is the sub-list for method output_type
+	27, // [27:42] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_types_v1_dkron_proto_init() }
@@ -1549,7 +1955,7 @@ func file_types_v1_dkron_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_v1_dkron_proto_rawDesc), len(file_types_v1_dkron_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   27,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

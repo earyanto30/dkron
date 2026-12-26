@@ -1,4 +1,5 @@
 import {
+  CanAccess,
   Datagrid,
   TextField,
   NumberField,
@@ -221,8 +222,10 @@ const JobHeader = () => {
           <StatusChip />
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, ml: { sm: 0.5 } }}>
-          <RunButton />
-          <ToggleButton />
+          <CanAccess resource="jobs" action="edit">
+            <RunButton />
+            <ToggleButton />
+          </CanAccess>
           <EditButton />
           <DeleteButton mutationMode="pessimistic" />
         </Box>

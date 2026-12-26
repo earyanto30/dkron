@@ -167,7 +167,8 @@ export const KeyValueEditor = ({
                                     onInputChange={(_, key) => updateRow(row.id, { key })}
                                     sx={{ flex: '0 1 38%', minWidth: { sm: 180 } }}
                                     renderInput={params => (
-                                        <TextField {...params} label="Key" size="small" />
+                                        // The theme margin would push it below the other fields of the row
+                                        <TextField {...params} label="Key" size="small" margin="none" />
                                     )}
                                 />
                                 <TextField

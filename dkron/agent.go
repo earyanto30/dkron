@@ -178,6 +178,12 @@ func (a *Agent) Start() error {
 	log := InitLogger(a.config.LogLevel, a.config.NodeName)
 	a.logger = log
 
+	if a.config.Auth && a.config.AuthAdminPassword != "" {
+		if _, err := hashPassword(a.config.AuthAdminPassword); err != nil {
+			return fmt.Errorf("agent: invalid auth-admin-password: %w", err)
+		}
+	}
+
 	// Initialize rand with current time
 	rand.Seed(time.Now().UnixNano())
 

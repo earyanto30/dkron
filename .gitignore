@@ -47,3 +47,6 @@ dkron-test
 ui/package-lock.json
 website/package-lock.json
 screenshots/
+
+# Secrets for docker compose
+.env

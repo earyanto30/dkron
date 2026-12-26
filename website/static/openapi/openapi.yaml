@@ -544,6 +544,196 @@ paths:
         "500":
           description: Internal error
 
+  /login:
+    post:
+      tags:
+        - users
+      description: |
+        Log in with a username and password. Only available with authentication enabled.
+      operationId: login
+      security: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/credentials'
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/session'
+        "401":
+          description: Invalid username or password
+  /notifications:
+    get:
+      tags:
+        - notifications
+      description: |
+        Get the notification settings, without secrets. Requires the admin role.
+      operationId: getNotificationSettings
+      responses:
+        200:
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/notificationSettings'
+    put:
+      tags:
+        - notifications
+      description: |
+        Replace the notification settings. Empty secrets keep the saved ones. Requires the admin role.
+      operationId: setNotificationSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/notificationSettings'
+      responses:
+        200:
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/notificationSettings'
+        400:
+          description: Invalid settings
+  /notifications/{type}/test:
+    post:
+      tags:
+        - notifications
+      description: |
+        Send a test message with the saved settings. Requires the admin role.
+      operationId: testNotification
+      parameters:
+        - name: type
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [email, telegram]
+      responses:
+        200:
+          description: Message sent
+        400:
+          description: The type is not enabled
+        502:
+          description: The message could not be sent
+  /users:
+    get:
+      tags:
+        - users
+      description: |
+        List users. Requires the admin role.
+      operationId: getUsers
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/user'
+    post:
+      tags:
+        - users
+      description: |
+        Create a user. Requires the admin role.
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/user_write'
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+        "400":
+          description: Invalid username, password or role
+        "409":
+          description: User already exists
+  /users/{username}:
+    get:
+      tags:
+        - users
+      description: |
+        Show a user. Requires the admin role.
+      operationId: showUserByName
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+        "404":
+          description: User not found
+    put:
+      tags:
+        - users
+      description: |
+        Change the role of a user, and its password if present. Requires the admin role.
+      operationId: updateUser
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/user_write'
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+        "400":
+          description: Invalid username, password or role
+        "404":
+          description: User not found
+        "409":
+          description: The last admin cannot be deleted or change role
+    delete:
+      tags:
+        - users
+      description: |
+        Delete a user. Requires the admin role.
+      operationId: deleteUser
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+        "404":
+          description: User not found
+        "409":
+          description: The last admin cannot be deleted or change role
   /acl/policies/{name}:
     get:
       tags:
@@ -623,6 +813,27 @@ paths:
           description: Internal error
 components:
   schemas:
+    notificationSettings:
+      type: object
+      properties:
+        email:
+          type: object
+          properties:
+            enabled: {type: boolean}
+            host: {type: string}
+            port: {type: integer}
+            username: {type: string}
+            password: {type: string, writeOnly: true}
+            has_password: {type: boolean, readOnly: true}
+            from: {type: string}
+            to: {type: string, description: Recipient for jobs without owner_email}
+        telegram:
+          type: object
+          properties:
+            enabled: {type: boolean}
+            bot_token: {type: string, writeOnly: true}
+            has_bot_token: {type: boolean, readOnly: true}
+            chat_id: {type: string}
     status:
       type: object
       properties:
@@ -964,6 +1175,48 @@ components:
           description: Array of daily execution statistics
           items:
             $ref: '#/components/schemas/execution_stat'
+    credentials:
+      type: object
+      required: [ username, password ]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    session:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Bearer token, valid for 24 hours
+        username:
+          type: string
+        role:
+          type: string
+          enum: [ viewer, operator, admin ]
+    user:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        role:
+          type: string
+          enum: [ viewer, operator, admin ]
+    user_write:
+      type: object
+      required: [ role ]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+        role:
+          type: string
+          enum: [ viewer, operator, admin ]
   securitySchemes:
     TokenAuth:
       type: http

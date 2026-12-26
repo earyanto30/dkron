@@ -25,6 +25,12 @@ const (
 	// ExecutionDoneType is the command to perform the logic needed once an execution
 	// is done.
 	ExecutionDoneType
+	// SetUserType is the command used to create or update a user.
+	SetUserType
+	// DeleteUserType is the command used to delete a user.
+	DeleteUserType
+	// SetNotificationSettingsType is the command used to store the notification settings.
+	SetNotificationSettingsType
 )
 
 // LogApplier is the definition of a function that can apply a Raft log
@@ -71,6 +77,12 @@ func (d *dkronFSM) Apply(l *raft.Log) interface{} {
 		return d.applyExecutionDone(ctx, buf[1:])
 	case SetExecutionType:
 		return d.applySetExecution(ctx, buf[1:])
+	case SetUserType:
+		return d.applySetUser(ctx, buf[1:])
+	case DeleteUserType:
+		return d.applyDeleteUser(ctx, buf[1:])
+	case SetNotificationSettingsType:
+		return d.applySetNotificationSettings(ctx, buf[1:])
 	}
 
 	// Check enterprise only message types.
@@ -148,6 +160,30 @@ func (d *dkronFSM) applySetExecution(ctx context.Context, buf []byte) interface{
 		return err
 	}
 	return key
+}
+
+func (d *dkronFSM) applySetUser(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.SetUserRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.SetUser(ctx, req.GetUser(), req.GetCreate())
+}
+
+func (d *dkronFSM) applyDeleteUser(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.DeleteUserRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.DeleteUser(ctx, req.GetUsername())
+}
+
+func (d *dkronFSM) applySetNotificationSettings(ctx context.Context, buf []byte) interface{} {
+	var settings dkronpb.NotificationSettings
+	if err := proto.Unmarshal(buf, &settings); err != nil {
+		return err
+	}
+	return d.store.SetNotificationSettings(ctx, &settings)
 }
 
 // Snapshot returns a snapshot of the key-value store. We wrap
