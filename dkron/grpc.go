@@ -546,6 +546,19 @@ func (grpcs *GRPCServer) AddAuditEvent(ctx context.Context, event *typesv1.Audit
 	return new(emptypb.Empty), nil
 }
 
+// SetRetentionSettings stores the limits of the history of jobs, and applies them.
+// This only works on the leader
+func (grpcs *GRPCServer) SetRetentionSettings(ctx context.Context, settings *typesv1.RetentionSettings) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "set_retention_settings"}, time.Now())
+	if err := grpcs.agent.applyCommand(SetRetentionSettingsType, settings); err != nil {
+		return nil, err
+	}
+	if err := grpcs.agent.pruneExecutions(); err != nil {
+		return nil, err
+	}
+	return new(emptypb.Empty), nil
+}
+
 // SetSecuritySettings stores the security settings in the cluster.
 // This only works on the leader
 func (grpcs *GRPCServer) SetSecuritySettings(ctx context.Context, settings *typesv1.SecuritySettings) (*emptypb.Empty, error) {

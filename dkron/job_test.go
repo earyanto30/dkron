@@ -522,14 +522,15 @@ func (m *gRPCClientMock) DeleteUser(username string) error        { return nil }
 func (m *gRPCClientMock) SetNotificationSettings(settings *proto.NotificationSettings) error {
 	return nil
 }
-func (m *gRPCClientMock) SetTeam(req *proto.SetTeamRequest) error                    { return nil }
-func (m *gRPCClientMock) DeleteTeam(name string) error                               { return nil }
-func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error                { return nil }
-func (m *gRPCClientMock) SetSecuritySettings(settings *proto.SecuritySettings) error { return nil }
-func (m *gRPCClientMock) CreateFolder(path string) error                             { return nil }
-func (m *gRPCClientMock) DeleteFolder(path string) error                             { return nil }
-func (m *gRPCClientMock) SetCredential(req *proto.SetCredentialRequest) error        { return nil }
-func (m *gRPCClientMock) DeleteCredential(name string) error                         { return nil }
+func (m *gRPCClientMock) SetTeam(req *proto.SetTeamRequest) error                      { return nil }
+func (m *gRPCClientMock) DeleteTeam(name string) error                                 { return nil }
+func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error                  { return nil }
+func (m *gRPCClientMock) SetRetentionSettings(settings *proto.RetentionSettings) error { return nil }
+func (m *gRPCClientMock) SetSecuritySettings(settings *proto.SecuritySettings) error   { return nil }
+func (m *gRPCClientMock) CreateFolder(path string) error                               { return nil }
+func (m *gRPCClientMock) DeleteFolder(path string) error                               { return nil }
+func (m *gRPCClientMock) SetCredential(req *proto.SetCredentialRequest) error          { return nil }
+func (m *gRPCClientMock) DeleteCredential(name string) error                           { return nil }
 
 // Without the seconds, each ~ must get the same value as with them.
 func Test_scheduleHashWithoutSeconds(t *testing.T) {

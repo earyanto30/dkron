@@ -41,7 +41,7 @@ For high-frequency scheduling scenarios, it's recommended to conduct your own be
 **Common causes**:
 
 1. **Memory leaks**: Older versions had memory leak issues that have been addressed in recent releases.
-2. **High execution count**: Storing too many execution records (Dkron keeps up to 100 executions per job).
+2. **High execution count**: Storing too many execution records (Dkron keeps up to 100 executions per job by default, see [job history](/docs/usage/job-history)).
 3. **Large job output**: Jobs that produce large amounts of output can consume significant memory.
 4. **Too many jobs**: Running thousands of jobs simultaneously increases memory usage.
 

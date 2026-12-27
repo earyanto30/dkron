@@ -973,6 +973,41 @@ paths:
             application/json:
               schema:
                 {type: object, properties: {users: {type: array, items: {type: string}}, teams: {type: array, items: {type: string}}}}
+  /retention:
+    get:
+      tags:
+        - jobs
+      description: |
+        Get the limits of the history of jobs. Requires the admin role.
+      operationId: getRetentionSettings
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/retention_settings'
+    put:
+      tags:
+        - jobs
+      description: |
+        Replace the limits of the history of jobs. Requires the admin role.
+      operationId: setRetentionSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/retention_settings'
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/retention_settings'
+        "400":
+          description: Invalid settings
   /security:
     get:
       tags:
@@ -1214,6 +1249,20 @@ paths:
           description: Internal error
 components:
   schemas:
+    retention_settings:
+      type: object
+      required: [max_executions, max_days]
+      properties:
+        max_executions:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: Executions to keep of each job.
+        max_days:
+          type: integer
+          minimum: 0
+          maximum: 3650
+          description: Days to keep them, 0 is without limit.
     security_settings:
       type: object
       required: [session_hours, max_login_failures, login_block_minutes, min_password_length]
@@ -1401,6 +1450,16 @@ components:
           readOnly: false
           examples:
             - office: Barcelona
+        keep_executions:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Executions to keep of this job. Without it, or with 0, the limit of the cluster is used.
+        keep_days:
+          type: integer
+          minimum: 0
+          maximum: 3650
+          description: Days to keep the executions of this job. Without it, or with 0, the limit of the cluster is used.
         retries:
           type: integer
           description: Number of times to retry a failed job execution

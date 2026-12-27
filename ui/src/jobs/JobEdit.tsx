@@ -345,6 +345,8 @@ const fieldLabels: Record<string, string> = {
     executor: 'Executor',
     concurrency: 'Concurrency',
     retries: 'Retries',
+    keep_executions: 'Executions to keep',
+    keep_days: 'Days to keep them',
     executor_config: 'Executor configuration',
     tags: 'Target tags',
     metadata: 'Metadata',
@@ -426,6 +428,12 @@ const validateJob = (values: Record<string, any>) => {
     if (values.retries !== undefined && (!Number.isInteger(Number(values.retries)) || Number(values.retries) < 0)) {
         errors.retries = 'Retries must be a non-negative whole number.';
     }
+    Object.entries({ keep_executions: 1000, keep_days: 3650 }).forEach(([field, max]) => {
+        const value = values[field];
+        if (value && (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > max)) {
+            errors[field] = `Use a whole number from 1 to ${max}, or leave it empty.`;
+        }
+    });
     if (values.starts_at && values.expires_at && new Date(values.starts_at) >= new Date(values.expires_at)) {
         errors.expires_at = 'Expiration must be after the start time.';
     }
@@ -610,6 +618,22 @@ const JobForm = ({ creating }: { creating: boolean }) => {
                     min={0}
                     step={1}
                     helperText="Number of additional attempts after a failed execution."
+                />
+                {/* Keeps the next two in the same line */}
+                <Box sx={{ display: { xs: 'none', md: 'block' } }} />
+                <NumberInput
+                    source="keep_executions"
+                    label="Executions to keep"
+                    min={1}
+                    step={1}
+                    helperText="Leave empty to use the limit of the cluster, in Job history."
+                />
+                <NumberInput
+                    source="keep_days"
+                    label="Days to keep them"
+                    min={1}
+                    step={1}
+                    helperText="Leave empty to use the limit of the cluster. The last run is always kept."
                 />
             </FieldGrid>
             <Box sx={{ mt: 2 }}>

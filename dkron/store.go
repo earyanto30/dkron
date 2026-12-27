@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	// MaxExecutions to maintain in the storage
+	// MaxExecutions to maintain of each job, unless other limits are set
 	MaxExecutions = 100
 
 	jobsPrefix        = "jobs"
@@ -37,6 +37,7 @@ const (
 
 	notificationSettingsKey = "settings:notifications"
 	securitySettingsKey     = "settings:security"
+	retentionSettingsKey    = "settings:retention"
 )
 
 var (
@@ -635,7 +636,7 @@ func (s *Store) GetExecutionGroup(ctx context.Context, execution *Execution, opt
 // GetRunningExecutions returns all executions for a job that have started but not finished.
 // An execution is considered running if it has a StartedAt time but FinishedAt is zero.
 // Note: This method loads all executions and filters in memory. Since the store limits
-// executions to MaxExecutions (100) per job and BuntDB is in-memory, this is acceptable.
+// executions per job and BuntDB is in-memory, this is acceptable.
 // For jobs with concurrent executions forbidden, there should typically be 0-1 running executions.
 func (s *Store) GetRunningExecutions(ctx context.Context, jobName string) ([]*Execution, error) {
 	ctx, span := s.tracer.Start(ctx, "buntdb.get.running_executions", trace.WithAttributes(attribute.String("job_name", jobName)))
@@ -748,36 +749,10 @@ func (s *Store) SetExecution(ctx context.Context, execution *Execution) (string,
 		return "", err
 	}
 
-	execs, err := s.GetExecutions(ctx, execution.JobName, &ExecutionOptions{})
-	if err != nil && err != buntdb.ErrNotFound {
+	if err := s.pruneJobExecutions(ctx, execution.JobName, time.Time{}); err != nil {
 		s.logger.WithError(err).
 			WithField("job", execution.JobName).
-			Error("store: Error getting executions for job")
-	}
-
-	// Delete all execution results over the limit, starting from olders
-	if len(execs) > MaxExecutions {
-		//sort the array of all execution groups by StartedAt time
-		sort.Slice(execs, func(i, j int) bool {
-			return execs[i].StartedAt.Before(execs[j].StartedAt)
-		})
-
-		for i := 0; i < len(execs)-MaxExecutions; i++ {
-			s.logger.WithFields(logrus.Fields{
-				"job":       execs[i].JobName,
-				"execution": execs[i].Key(),
-			}).Debug("store: to delete key")
-			err = s.db.Update(func(tx *buntdb.Tx) error {
-				k := fmt.Sprintf("%s:%s:%s", executionsPrefix, execs[i].JobName, execs[i].Key())
-				_, err := tx.Delete(k)
-				return err
-			})
-			if err != nil {
-				s.logger.WithError(err).
-					WithField("execution", execs[i].Key()).
-					Error("store: Error trying to delete overflowed execution")
-			}
-		}
+			Error("store: Error deleting the oldest executions of the job")
 	}
 
 	return key, nil
@@ -824,7 +799,7 @@ func (s *Store) DeleteExecutions(ctx context.Context, jobName string) error {
 func (s *Store) deleteExecutionsTxFunc(jobName string) func(tx *buntdb.Tx) error {
 	return func(tx *buntdb.Tx) error {
 		var delkeys []string
-		prefix := fmt.Sprintf("%s:%s", executionsPrefix, jobName)
+		prefix := fmt.Sprintf("%s:%s:", executionsPrefix, jobName)
 		if err := tx.Ascend("", func(key, value string) bool {
 			if strings.HasPrefix(key, prefix) {
 				delkeys = append(delkeys, key)

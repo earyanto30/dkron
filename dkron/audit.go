@@ -39,6 +39,7 @@ var auditActions = map[string]string{
 	"POST /v1/me/logout-all":             "account.logout_all",
 	"PUT /v1/notifications":              "notifications.update",
 	"PUT /v1/security":                   "security.update",
+	"PUT /v1/retention":                  "retention.update",
 	"POST /v1/notifications/:type/test":  "notifications.test",
 	"POST /v1/pause":                     "cluster.pause",
 	"POST /v1/unpause":                   "cluster.unpause",

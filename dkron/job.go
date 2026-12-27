@@ -173,6 +173,10 @@ type Job struct {
 	// Folder where the UI shows the job, like "finance/reports". It doesn't change the access.
 	Folder string `json:"folder,omitempty"`
 
+	// Limits of the history of this job, 0 uses the ones of the cluster.
+	KeepExecutions uint32 `json:"keep_executions,omitempty"`
+	KeepDays       uint32 `json:"keep_days,omitempty"`
+
 	logger *logrus.Entry
 }
 
@@ -191,6 +195,8 @@ func NewJobFromProto(in *proto.Job, logger *logrus.Entry) *Job {
 		Disabled:       in.Disabled,
 		Tags:           in.Tags,
 		Retries:        uint(in.Retries),
+		KeepExecutions: in.KeepExecutions,
+		KeepDays:       in.KeepDays,
 		DependentJobs:  in.DependentJobs,
 		ParentJob:      in.ParentJob,
 		Concurrency:    in.Concurrency,
@@ -290,6 +296,8 @@ func (j *Job) ToProto() *proto.Job {
 		Disabled:       j.Disabled,
 		Tags:           j.Tags,
 		Retries:        uint32(j.Retries),
+		KeepExecutions: j.KeepExecutions,
+		KeepDays:       j.KeepDays,
 		DependentJobs:  j.DependentJobs,
 		ParentJob:      j.ParentJob,
 		Concurrency:    j.Concurrency,
@@ -555,6 +563,13 @@ func (j *Job) Validate() error {
 		if _, err := extcron.Parse(j.scheduleHash()); err != nil {
 			return jobError("schedule", "%s: %s", ErrScheduleParse, explainScheduleError(j.scheduleHash(), err))
 		}
+	}
+
+	if j.KeepExecutions > maxKeepExecutions {
+		return jobError("keep_executions", "must be between 1 and %d, or empty to use the cluster settings", maxKeepExecutions)
+	}
+	if j.KeepDays > maxKeepDays {
+		return jobError("keep_days", "must be between 1 and %d, or empty to use the cluster settings", maxKeepDays)
 	}
 
 	if j.Concurrency != ConcurrencyAllow && j.Concurrency != ConcurrencyForbid && j.Concurrency != "" {

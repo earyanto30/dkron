@@ -41,6 +41,9 @@ message Job {
   repeated JobAccess access = 32;
   // folder where the UI shows the job, like "finance/reports".
   string folder = 33;
+  // keep_executions and keep_days limit the history of the job, 0 uses the cluster settings.
+  uint32 keep_executions = 34;
+  uint32 keep_days = 35;
 }
 
 // JobAccess gives access to a job to a user or to the members of a team.
@@ -216,6 +219,17 @@ message DeleteFolderRequest {
   string path = 1;
 }
 
+message RetentionSettings {
+  // max_executions kept of each job.
+  uint32 max_executions = 1;
+  // max_days that executions are kept, 0 is without limit.
+  uint32 max_days = 2;
+}
+
+message PruneExecutionsRequest {
+  google.protobuf.Timestamp now = 1;
+}
+
 message SecuritySettings {
   uint32 session_hours = 1;
   // max_login_failures blocks an address after these wrong passwords of a user.
@@ -302,4 +316,7 @@ service Dkron {
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc SetSecuritySettings(SecuritySettings) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc SetRetentionSettings(RetentionSettings) returns (google.protobuf.Empty);
 }

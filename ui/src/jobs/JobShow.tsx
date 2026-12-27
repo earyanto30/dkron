@@ -357,6 +357,12 @@ const JobShow = (props: any) => (
               <Labeled label="Retries">
                 <NumberField source="retries" />
               </Labeled>
+              <Labeled label="Executions to keep">
+                <NumberField source="keep_executions" emptyText="Cluster limit" />
+              </Labeled>
+              <Labeled label="Days to keep them">
+                <NumberField source="keep_days" emptyText="Cluster limit" />
+              </Labeled>
               <Labeled label="Concurrency">
                 <TextField source="concurrency" />
               </Labeled>

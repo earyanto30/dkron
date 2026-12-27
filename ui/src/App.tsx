@@ -6,6 +6,7 @@ import { createHashHistory } from "history";
 import jobs from './jobs';
 import users from './users';
 import notifications from './notifications';
+import retention from './retention';
 import credentials from './credentials';
 import teams from './teams';
 import audit from './audit';
@@ -49,6 +50,7 @@ export const App = () => <Admin
     <Resource name="members" />
     <Resource name="credentials" {...credentials} />
     <Resource name="notifications" {...notifications} />
+    <Resource name="retention" {...retention} />
     {window.DKRON_ACL_ENABLED ? <Resource name="teams" {...teams} /> : null}
     {window.DKRON_ACL_ENABLED ? <Resource name="users" {...users} /> : null}
     {window.DKRON_ACL_ENABLED ? <Resource name="security" {...security} /> : null}

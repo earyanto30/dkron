@@ -59,6 +59,11 @@ type Storage interface {
 	SetNotificationSettings(ctx context.Context, settings *typesv1.NotificationSettings) error
 	// GetNotificationSettings returns nil if they were never saved.
 	GetNotificationSettings(ctx context.Context) (*typesv1.NotificationSettings, error)
+	SetRetentionSettings(ctx context.Context, settings *typesv1.RetentionSettings) error
+	// GetRetentionSettings returns nil if they were never saved.
+	GetRetentionSettings(ctx context.Context) (*typesv1.RetentionSettings, error)
+	// PruneExecutions deletes the executions over the limits of their jobs at that time.
+	PruneExecutions(ctx context.Context, now time.Time) error
 	SetSecuritySettings(ctx context.Context, settings *typesv1.SecuritySettings) error
 	// GetSecuritySettings returns nil if they were never saved.
 	GetSecuritySettings(ctx context.Context) (*typesv1.SecuritySettings, error)

@@ -239,7 +239,7 @@ Dkron uses BuntDB as the primary application data store:
 - **Key-Value Store**: Simple, fast embedded database
 - **ACID Transactions**: Ensures data consistency
 - **Indexes**: Fast lookups for jobs and executions
-- **Storage Limits**: Keeps last 100 executions per job
+- **Storage Limits**: Keeps the last 100 executions per job by default, [which can be changed](/docs/usage/job-history)
 - **File-Based**: Data stored in a single file (`dkron.db`)
 
 ### BoltDB (Raft Log)

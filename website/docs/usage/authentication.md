@@ -51,7 +51,7 @@ A user gets access to a job in two ways, and the highest level wins:
 Everything else about a job without access is hidden: it isn't in lists, executions, statistics or dependencies, and the API answers `404`.
 
 * Users create jobs in the teams where they have the `manage` level. Jobs without a team, including the ones from before teams, are only visible to admins and to their access list.
-* Statistics of users that aren't admins count the last 100 executions of each job.
+* Statistics of users that aren't admins only count the executions in the [history](/docs/usage/job-history) of each job.
 * Any user can read the names of the other users and teams, to share jobs with them.
 * Names of jobs are unique in the cluster, so creating a job with the name of a hidden one fails.
 

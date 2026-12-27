@@ -45,6 +45,7 @@ const (
 	Dkron_DeleteCredential_FullMethodName        = "/types.v1.Dkron/DeleteCredential"
 	Dkron_AddAuditEvent_FullMethodName           = "/types.v1.Dkron/AddAuditEvent"
 	Dkron_SetSecuritySettings_FullMethodName     = "/types.v1.Dkron/SetSecuritySettings"
+	Dkron_SetRetentionSettings_FullMethodName    = "/types.v1.Dkron/SetRetentionSettings"
 )
 
 // DkronClient is the client API for Dkron service.
@@ -97,6 +98,9 @@ type DkronClient interface {
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetSecuritySettings(ctx context.Context, in *SecuritySettings, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetRetentionSettings(ctx context.Context, in *RetentionSettings, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type dkronClient struct {
@@ -337,6 +341,16 @@ func (c *dkronClient) SetSecuritySettings(ctx context.Context, in *SecuritySetti
 	return out, nil
 }
 
+func (c *dkronClient) SetRetentionSettings(ctx context.Context, in *RetentionSettings, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_SetRetentionSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DkronServer is the server API for Dkron service.
 // All implementations must embed UnimplementedDkronServer
 // for forward compatibility.
@@ -387,6 +401,9 @@ type DkronServer interface {
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetSecuritySettings(context.Context, *SecuritySettings) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetRetentionSettings(context.Context, *RetentionSettings) (*emptypb.Empty, error)
 	mustEmbedUnimplementedDkronServer()
 }
 
@@ -465,6 +482,9 @@ func (UnimplementedDkronServer) AddAuditEvent(context.Context, *AuditEvent) (*em
 }
 func (UnimplementedDkronServer) SetSecuritySettings(context.Context, *SecuritySettings) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetSecuritySettings not implemented")
+}
+func (UnimplementedDkronServer) SetRetentionSettings(context.Context, *RetentionSettings) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetRetentionSettings not implemented")
 }
 func (UnimplementedDkronServer) mustEmbedUnimplementedDkronServer() {}
 func (UnimplementedDkronServer) testEmbeddedByValue()               {}
@@ -901,6 +921,24 @@ func _Dkron_SetSecuritySettings_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Dkron_SetRetentionSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RetentionSettings)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).SetRetentionSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_SetRetentionSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).SetRetentionSettings(ctx, req.(*RetentionSettings))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Dkron_ServiceDesc is the grpc.ServiceDesc for Dkron service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -999,6 +1037,10 @@ var Dkron_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetSecuritySettings",
 			Handler:    _Dkron_SetSecuritySettings_Handler,
+		},
+		{
+			MethodName: "SetRetentionSettings",
+			Handler:    _Dkron_SetRetentionSettings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

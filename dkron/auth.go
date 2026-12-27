@@ -113,7 +113,7 @@ func adminRoute(method, route string) bool {
 		strings.HasPrefix(route, "/v1/credentials"): // their handlers check the team
 		return false
 	case route == "/debug/vars", route == "/v1/audit", strings.HasPrefix(route, "/v1/users"),
-		strings.HasPrefix(route, "/v1/teams"), strings.HasPrefix(route, "/v1/notifications"), route == "/v1/security":
+		strings.HasPrefix(route, "/v1/teams"), strings.HasPrefix(route, "/v1/notifications"), route == "/v1/security", route == "/v1/retention":
 		return true
 	}
 	return method != http.MethodGet

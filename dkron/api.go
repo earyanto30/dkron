@@ -178,6 +178,9 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 	v1.PUT("/notifications", h.notificationsSetHandler)
 	v1.POST("/notifications/:type/test", h.notificationsTestHandler)
 
+	v1.GET("/retention", h.retentionGetHandler)
+	v1.PUT("/retention", h.retentionSetHandler)
+
 	if h.agent.config.Auth {
 		v1.GET("/users", h.usersHandler)
 		v1.POST("/users", h.userSetHandler)

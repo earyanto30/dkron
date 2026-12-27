@@ -48,6 +48,7 @@ type DkronGRPCClient interface {
 	DeleteCredential(name string) error
 	AddAuditEvent(event *typesv1.AuditEvent) error
 	SetSecuritySettings(settings *typesv1.SecuritySettings) error
+	SetRetentionSettings(settings *typesv1.RetentionSettings) error
 }
 
 // GRPCClient is the local implementation of the DkronGRPCClient interface.
@@ -772,6 +773,14 @@ func (grpcc *GRPCClient) DeleteTeam(name string) error {
 func (grpcc *GRPCClient) AddAuditEvent(event *typesv1.AuditEvent) error {
 	return grpcc.callLeader("AddAuditEvent", func(ctx context.Context, d typesv1.DkronClient) error {
 		_, err := d.AddAuditEvent(ctx, event)
+		return err
+	})
+}
+
+// SetRetentionSettings calls the leader to store the limits of the history of jobs
+func (grpcc *GRPCClient) SetRetentionSettings(settings *typesv1.RetentionSettings) error {
+	return grpcc.callLeader("SetRetentionSettings", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.SetRetentionSettings(ctx, settings)
 		return err
 	})
 }

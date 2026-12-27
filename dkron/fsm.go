@@ -47,6 +47,10 @@ const (
 	SetCredentialType
 	// DeleteCredentialType is the command used to delete a credential.
 	DeleteCredentialType
+	// SetRetentionSettingsType is the command used to store the limits of the history of jobs.
+	SetRetentionSettingsType
+	// PruneExecutionsType is the command used to delete the executions over the limits.
+	PruneExecutionsType
 )
 
 // LogApplier is the definition of a function that can apply a Raft log
@@ -115,6 +119,10 @@ func (d *dkronFSM) Apply(l *raft.Log) interface{} {
 		return d.applyAddAuditEvent(ctx, buf[1:], l.Index)
 	case SetSecuritySettingsType:
 		return d.applySetSecuritySettings(ctx, buf[1:])
+	case SetRetentionSettingsType:
+		return d.applySetRetentionSettings(ctx, buf[1:])
+	case PruneExecutionsType:
+		return d.applyPruneExecutions(ctx, buf[1:])
 	}
 
 	// Check enterprise only message types.
@@ -240,6 +248,22 @@ func (d *dkronFSM) applyAddAuditEvent(ctx context.Context, buf []byte, index uin
 		return err
 	}
 	return d.store.AddAuditEvent(ctx, index, &event)
+}
+
+func (d *dkronFSM) applySetRetentionSettings(ctx context.Context, buf []byte) interface{} {
+	var settings dkronpb.RetentionSettings
+	if err := proto.Unmarshal(buf, &settings); err != nil {
+		return err
+	}
+	return d.store.SetRetentionSettings(ctx, &settings)
+}
+
+func (d *dkronFSM) applyPruneExecutions(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.PruneExecutionsRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.PruneExecutions(ctx, req.Now.AsTime())
 }
 
 func (d *dkronFSM) applySetSecuritySettings(ctx context.Context, buf []byte) interface{} {

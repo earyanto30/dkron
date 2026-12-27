@@ -96,6 +96,7 @@ func (a *Agent) leadershipTransfer() error {
 func (a *Agent) leaderLoop(stopCh chan struct{}) {
 	var reconcileCh chan serf.Member
 	establishedLeader := false
+	var lastPrune time.Time
 
 RECONCILE:
 	// Setup a reconciliation timer
@@ -145,6 +146,13 @@ RECONCILE:
 	if err := a.reconcile(); err != nil {
 		a.logger.WithError(err).Error("dkron: failed to reconcile")
 		goto WAIT
+	}
+
+	if time.Since(lastPrune) >= pruneInterval {
+		if err := a.pruneExpiredExecutions(context.Background()); err != nil {
+			a.logger.WithError(err).Error("dkron: failed to delete old executions")
+		}
+		lastPrune = time.Now()
 	}
 
 	// Initial reconcile worked, now we can process the channel
