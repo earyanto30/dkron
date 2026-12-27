@@ -109,7 +109,8 @@ func (h *HTTPTransport) sessionUser(ctx context.Context, token string) (*typesv1
 // Access to each job is checked apart.
 func adminRoute(method, route string) bool {
 	switch {
-	case strings.HasPrefix(route, "/v1/jobs"), strings.HasPrefix(route, "/v1/me/"), strings.HasPrefix(route, "/v1/folders"):
+	case strings.HasPrefix(route, "/v1/jobs"), strings.HasPrefix(route, "/v1/me/"), strings.HasPrefix(route, "/v1/folders"),
+		strings.HasPrefix(route, "/v1/credentials"): // their handlers check the team
 		return false
 	case route == "/debug/vars", route == "/v1/audit", strings.HasPrefix(route, "/v1/users"),
 		strings.HasPrefix(route, "/v1/teams"), strings.HasPrefix(route, "/v1/notifications"), route == "/v1/security":
@@ -310,12 +311,12 @@ func (h *HTTPTransport) userDeleteHandler(c *gin.Context) {
 	renderJSON(c, http.StatusOK, gin.H{"id": username})
 }
 
-// userStatusError adds the gRPC code of known user, team and folder errors, so they survive the call to the leader.
+// userStatusError adds the gRPC code of known user, team, folder and credential errors, so they survive the call to the leader.
 func userStatusError(err error) error {
 	switch {
-	case errors.Is(err, ErrUserNotFound), errors.Is(err, ErrTeamNotFound), errors.Is(err, ErrFolderNotFound):
+	case errors.Is(err, ErrUserNotFound), errors.Is(err, ErrTeamNotFound), errors.Is(err, ErrFolderNotFound), errors.Is(err, ErrCredentialNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, ErrUserExists), errors.Is(err, ErrTeamExists), errors.Is(err, ErrFolderExists):
+	case errors.Is(err, ErrUserExists), errors.Is(err, ErrTeamExists), errors.Is(err, ErrFolderExists), errors.Is(err, ErrCredentialExists):
 		return status.Error(codes.AlreadyExists, err.Error())
 	case errors.Is(err, ErrLastAdmin), errors.Is(err, ErrTeamInUse), errors.Is(err, ErrFolderInUse):
 		return status.Error(codes.FailedPrecondition, err.Error())

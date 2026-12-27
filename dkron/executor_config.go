@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,7 +26,9 @@ var (
 // silently ignore, when the job runs. It's not part of Validate because that also runs on
 // the saved jobs, which must keep loading.
 func checkJobConfig(j *Job) error {
-	if problems := executorConfigProblems(j.Executor, j.ExecutorConfig); len(problems) > 0 {
+	problems := credentialProblems(j.Executor, j.ExecutorConfig)
+	problems = append(problems, executorConfigProblems(j.Executor, withoutCredentials(j.ExecutorConfig))...)
+	if len(problems) > 0 {
 		return jobError("executor_config", "%s", strings.Join(problems, "; "))
 	}
 	for name, config := range j.Processors {
@@ -34,6 +37,31 @@ func checkJobConfig(j *Job) error {
 		}
 	}
 	return nil
+}
+
+// credentialProblems finds uses of credentials that would show them.
+func credentialProblems(executor string, config map[string]string) []string {
+	var problems []string
+	if slices.Contains([]string{"shell", "docker", "kubernetes"}, executor) && credentialRef.MatchString(config["command"]) {
+		problems = append(problems, `command can't have credentials. Add env with PASSWORD={{credential:name}}, and use "$PASSWORD" in the command`)
+	}
+	if config["debug"] != "" && hasCredentials(config) {
+		problems = append(problems, "remove debug, it would write the credentials to the log of the node")
+	}
+	return problems
+}
+
+// withoutCredentials replaces the credentials, as their values are only known when the job runs.
+func withoutCredentials(config map[string]string) map[string]string {
+	res := map[string]string{}
+	for key, value := range config {
+		if !credentialRef.MatchString(value) {
+			res[key] = value
+		} else if value = credentialRef.ReplaceAllString(value, "x"); value != "x" {
+			res[key] = value
+		}
+	}
+	return res
 }
 
 func executorConfigProblems(executor string, config map[string]string) []string {

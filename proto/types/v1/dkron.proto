@@ -188,6 +188,26 @@ message DeleteTeamRequest {
   string name = 1;
 }
 
+// Credential is a secret that jobs refer to by its name.
+message Credential {
+  string name = 1;
+  // type is secret_text or username_password.
+  string type = 2;
+  string description = 3;
+  // team whose managers can use the credential. Without a team only admins can.
+  string team = 4;
+  string username = 5;
+  bytes encrypted_secret = 6;
+}
+message SetCredentialRequest {
+  Credential credential = 1;
+  // create fails if the credential exists, otherwise it must exist.
+  bool create = 2;
+}
+message DeleteCredentialRequest {
+  string name = 1;
+}
+
 message CreateFolderRequest {
   string path = 1;
 }
@@ -272,6 +292,10 @@ service Dkron {
   rpc CreateFolder(CreateFolderRequest) returns (google.protobuf.Empty);
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc DeleteFolder(DeleteFolderRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc SetCredential(SetCredentialRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc DeleteCredential(DeleteCredentialRequest) returns (google.protobuf.Empty);
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc AddAuditEvent(AuditEvent) returns (google.protobuf.Empty);

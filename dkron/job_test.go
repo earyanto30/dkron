@@ -528,6 +528,8 @@ func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error           
 func (m *gRPCClientMock) SetSecuritySettings(settings *proto.SecuritySettings) error { return nil }
 func (m *gRPCClientMock) CreateFolder(path string) error                             { return nil }
 func (m *gRPCClientMock) DeleteFolder(path string) error                             { return nil }
+func (m *gRPCClientMock) SetCredential(req *proto.SetCredentialRequest) error        { return nil }
+func (m *gRPCClientMock) DeleteCredential(name string) error                         { return nil }
 
 // Without the seconds, each ~ must get the same value as with them.
 func Test_scheduleHashWithoutSeconds(t *testing.T) {

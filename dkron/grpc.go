@@ -566,6 +566,24 @@ func (grpcs *GRPCServer) CreateFolder(ctx context.Context, req *typesv1.CreateFo
 	return new(emptypb.Empty), nil
 }
 
+// SetCredential creates or updates a credential in the cluster.
+func (grpcs *GRPCServer) SetCredential(ctx context.Context, req *typesv1.SetCredentialRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "set_credential"}, time.Now())
+	if err := grpcs.agent.applyCommand(SetCredentialType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
+// DeleteCredential deletes a credential from the cluster.
+func (grpcs *GRPCServer) DeleteCredential(ctx context.Context, req *typesv1.DeleteCredentialRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "delete_credential"}, time.Now())
+	if err := grpcs.agent.applyCommand(DeleteCredentialType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
 // DeleteFolder deletes a folder from the cluster.
 // This only works on the leader
 func (grpcs *GRPCServer) DeleteFolder(ctx context.Context, req *typesv1.DeleteFolderRequest) (*emptypb.Empty, error) {

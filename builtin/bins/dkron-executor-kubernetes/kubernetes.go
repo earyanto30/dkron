@@ -177,10 +177,7 @@ func buildJob(args *dktypes.ExecuteRequest, timeout time.Duration) (*batchv1.Job
 	}
 
 	env := []corev1.EnvVar{{Name: "ENV_JOB_NAME", Value: args.JobName}}
-	for _, item := range strings.Split(args.Config["env"], ",") {
-		if item = strings.TrimSpace(item); item == "" {
-			continue
-		}
+	for _, item := range dkplugin.SplitList(args.Config["env"]) {
 		name, value, ok := strings.Cut(item, "=")
 		if !ok || name == "" {
 			return nil, fmt.Errorf("env %q must have the format KEY=value", item)

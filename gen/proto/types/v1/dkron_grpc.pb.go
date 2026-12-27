@@ -41,6 +41,8 @@ const (
 	Dkron_DeleteTeam_FullMethodName              = "/types.v1.Dkron/DeleteTeam"
 	Dkron_CreateFolder_FullMethodName            = "/types.v1.Dkron/CreateFolder"
 	Dkron_DeleteFolder_FullMethodName            = "/types.v1.Dkron/DeleteFolder"
+	Dkron_SetCredential_FullMethodName           = "/types.v1.Dkron/SetCredential"
+	Dkron_DeleteCredential_FullMethodName        = "/types.v1.Dkron/DeleteCredential"
 	Dkron_AddAuditEvent_FullMethodName           = "/types.v1.Dkron/AddAuditEvent"
 	Dkron_SetSecuritySettings_FullMethodName     = "/types.v1.Dkron/SetSecuritySettings"
 )
@@ -85,6 +87,10 @@ type DkronClient interface {
 	CreateFolder(ctx context.Context, in *CreateFolderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	DeleteFolder(ctx context.Context, in *DeleteFolderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetCredential(ctx context.Context, in *SetCredentialRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteCredential(ctx context.Context, in *DeleteCredentialRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	AddAuditEvent(ctx context.Context, in *AuditEvent, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -291,6 +297,26 @@ func (c *dkronClient) DeleteFolder(ctx context.Context, in *DeleteFolderRequest,
 	return out, nil
 }
 
+func (c *dkronClient) SetCredential(ctx context.Context, in *SetCredentialRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_SetCredential_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) DeleteCredential(ctx context.Context, in *DeleteCredentialRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_DeleteCredential_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *dkronClient) AddAuditEvent(ctx context.Context, in *AuditEvent, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -351,6 +377,10 @@ type DkronServer interface {
 	CreateFolder(context.Context, *CreateFolderRequest) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	DeleteFolder(context.Context, *DeleteFolderRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	SetCredential(context.Context, *SetCredentialRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteCredential(context.Context, *DeleteCredentialRequest) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	AddAuditEvent(context.Context, *AuditEvent) (*emptypb.Empty, error)
@@ -423,6 +453,12 @@ func (UnimplementedDkronServer) CreateFolder(context.Context, *CreateFolderReque
 }
 func (UnimplementedDkronServer) DeleteFolder(context.Context, *DeleteFolderRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteFolder not implemented")
+}
+func (UnimplementedDkronServer) SetCredential(context.Context, *SetCredentialRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCredential not implemented")
+}
+func (UnimplementedDkronServer) DeleteCredential(context.Context, *DeleteCredentialRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteCredential not implemented")
 }
 func (UnimplementedDkronServer) AddAuditEvent(context.Context, *AuditEvent) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddAuditEvent not implemented")
@@ -793,6 +829,42 @@ func _Dkron_DeleteFolder_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Dkron_SetCredential_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCredentialRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).SetCredential(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_SetCredential_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).SetCredential(ctx, req.(*SetCredentialRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_DeleteCredential_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCredentialRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).DeleteCredential(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_DeleteCredential_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).DeleteCredential(ctx, req.(*DeleteCredentialRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Dkron_AddAuditEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AuditEvent)
 	if err := dec(in); err != nil {
@@ -911,6 +983,14 @@ var Dkron_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteFolder",
 			Handler:    _Dkron_DeleteFolder_Handler,
+		},
+		{
+			MethodName: "SetCredential",
+			Handler:    _Dkron_SetCredential_Handler,
+		},
+		{
+			MethodName: "DeleteCredential",
+			Handler:    _Dkron_DeleteCredential_Handler,
 		},
 		{
 			MethodName: "AddAuditEvent",

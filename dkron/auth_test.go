@@ -193,20 +193,26 @@ func TestAuthRoles(t *testing.T) {
 		"GET /ui/*filepath": "",
 		"POST /v1/login":    "",
 
-		"GET /v1":                      "user",
-		"GET /v1/":                     "user",
-		"GET /v1/members":              "user",
-		"GET /v1/leader":               "user",
-		"GET /v1/isleader":             "user",
-		"GET /v1/busy":                 "user",
-		"GET /v1/pause":                "user",
-		"GET /v1/stats":                "user",
-		"GET /v1/jobs":                 "user",
-		"GET /v1/folders":              "user",
-		"POST /v1/folders":             "user",
-		"DELETE /v1/folders/*path":     "user",
-		"GET /v1/jobs/:job":            "user",
-		"GET /v1/jobs/:job/executions": "user",
+		"GET /v1":          "user",
+		"GET /v1/":         "user",
+		"GET /v1/members":  "user",
+		"GET /v1/leader":   "user",
+		"GET /v1/isleader": "user",
+		"GET /v1/busy":     "user",
+		"GET /v1/pause":    "user",
+		"GET /v1/stats":    "user",
+		"GET /v1/jobs":     "user",
+		"GET /v1/folders":  "user",
+		// Limited to the credentials of their teams, see TestCredentialsAccess
+		"GET /v1/credentials":                     "user",
+		"POST /v1/credentials":                    "user",
+		"GET /v1/credentials/:credential":         "user",
+		"PUT /v1/credentials/:credential":         "user",
+		"DELETE /v1/credentials/:credential":      "user",
+		"POST /v1/folders":                        "user",
+		"DELETE /v1/folders/*path":                "user",
+		"GET /v1/jobs/:job":                       "user",
+		"GET /v1/jobs/:job/executions":            "user",
 		"GET /v1/jobs/:job/executions/:execution": "user",
 
 		"POST /v1/jobs":                   "user",
@@ -252,7 +258,7 @@ func TestAuthRoles(t *testing.T) {
 		if !assert.True(t, ok, "%s has no expected role", name) || want == "" {
 			continue
 		}
-		path := strings.NewReplacer(":job", "missing", ":execution", "missing", ":username", "missing", ":team", "missing").Replace(route.Path)
+		path := strings.NewReplacer(":job", "missing", ":execution", "missing", ":username", "missing", ":team", "missing", ":credential", "missing").Replace(route.Path)
 		for role, token := range tokens {
 			if name == "POST /v1/leave" && role == "admin" || name == "POST /v1/me/logout-all" && role != "" {
 				continue // it would stop the agent or close the session

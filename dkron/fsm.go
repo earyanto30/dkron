@@ -43,6 +43,10 @@ const (
 	CreateFolderType
 	// DeleteFolderType is the command used to delete a folder.
 	DeleteFolderType
+	// SetCredentialType is the command used to create or update a credential.
+	SetCredentialType
+	// DeleteCredentialType is the command used to delete a credential.
+	DeleteCredentialType
 )
 
 // LogApplier is the definition of a function that can apply a Raft log
@@ -103,6 +107,10 @@ func (d *dkronFSM) Apply(l *raft.Log) interface{} {
 		return d.applyCreateFolder(ctx, buf[1:])
 	case DeleteFolderType:
 		return d.applyDeleteFolder(ctx, buf[1:])
+	case SetCredentialType:
+		return d.applySetCredential(ctx, buf[1:])
+	case DeleteCredentialType:
+		return d.applyDeleteCredential(ctx, buf[1:])
 	case AddAuditEventType:
 		return d.applyAddAuditEvent(ctx, buf[1:], l.Index)
 	case SetSecuritySettingsType:
@@ -256,6 +264,22 @@ func (d *dkronFSM) applyDeleteFolder(ctx context.Context, buf []byte) interface{
 		return err
 	}
 	return d.store.DeleteFolder(ctx, req.GetPath())
+}
+
+func (d *dkronFSM) applySetCredential(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.SetCredentialRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.SetCredential(ctx, req.GetCredential(), req.GetCreate())
+}
+
+func (d *dkronFSM) applyDeleteCredential(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.DeleteCredentialRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.DeleteCredential(ctx, req.GetName())
 }
 
 // Snapshot returns a snapshot of the key-value store. We wrap

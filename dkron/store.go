@@ -26,13 +26,14 @@ const (
 	// MaxExecutions to maintain in the storage
 	MaxExecutions = 100
 
-	jobsPrefix       = "jobs"
-	executionsPrefix = "executions"
-	statsPrefix      = "stats"
-	usersPrefix      = "users"
-	teamsPrefix      = "teams"
-	auditPrefix      = "audit"
-	foldersPrefix    = "folders"
+	jobsPrefix        = "jobs"
+	executionsPrefix  = "executions"
+	statsPrefix       = "stats"
+	usersPrefix       = "users"
+	teamsPrefix       = "teams"
+	auditPrefix       = "audit"
+	foldersPrefix     = "folders"
+	credentialsPrefix = "credentials"
 
 	notificationSettingsKey = "settings:notifications"
 	securitySettingsKey     = "settings:security"
@@ -1380,6 +1381,13 @@ func (s *Store) DeleteTeam(ctx context.Context, name string) error {
 				return ErrTeamInUse
 			}
 		}
+		creds, err := getCredentialsTx(tx)
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(creds, func(c *dkronpb.Credential) bool { return c.Team == name }) {
+			return ErrTeamInUse
+		}
 		_, err = tx.Delete(teamsPrefix + ":" + name)
 		return err
 	})
@@ -1535,4 +1543,92 @@ func (s *Store) GetFolders(ctx context.Context) ([]string, error) {
 		return err
 	})
 	return folders, err
+}
+
+func getCredentialTx(tx *buntdb.Tx, name string) (*dkronpb.Credential, error) {
+	item, err := tx.Get(credentialsPrefix + ":" + name)
+	if err == buntdb.ErrNotFound {
+		return nil, ErrCredentialNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	cred := &dkronpb.Credential{}
+	return cred, json.Unmarshal([]byte(item), cred)
+}
+
+func getCredentialsTx(tx *buntdb.Tx) ([]*dkronpb.Credential, error) {
+	var creds []*dkronpb.Credential
+	var decodeErr error
+	err := tx.AscendKeys(credentialsPrefix+":*", func(_, item string) bool {
+		cred := &dkronpb.Credential{}
+		if decodeErr = json.Unmarshal([]byte(item), cred); decodeErr != nil {
+			return false
+		}
+		creds = append(creds, cred)
+		return true
+	})
+	return creds, errors.Join(err, decodeErr)
+}
+
+// SetCredential creates or updates a credential.
+func (s *Store) SetCredential(ctx context.Context, cred *dkronpb.Credential, create bool) error {
+	_, span := s.tracer.Start(ctx, "buntdb.set.credential")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		_, err := getCredentialTx(tx, cred.Name)
+		if create && err == nil {
+			return ErrCredentialExists
+		}
+		if err != nil && !(create && err == ErrCredentialNotFound) {
+			return err
+		}
+		b, err := json.Marshal(cred)
+		if err != nil {
+			return err
+		}
+		_, _, err = tx.Set(credentialsPrefix+":"+cred.Name, string(b), nil)
+		return err
+	})
+}
+
+// DeleteCredential deletes a credential.
+func (s *Store) DeleteCredential(ctx context.Context, name string) error {
+	_, span := s.tracer.Start(ctx, "buntdb.delete.credential")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		_, err := tx.Delete(credentialsPrefix + ":" + name)
+		if err == buntdb.ErrNotFound {
+			return ErrCredentialNotFound
+		}
+		return err
+	})
+}
+
+// GetCredential returns a credential, or ErrCredentialNotFound.
+func (s *Store) GetCredential(ctx context.Context, name string) (*dkronpb.Credential, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.credential")
+	defer span.End()
+
+	var cred *dkronpb.Credential
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		cred, err = getCredentialTx(tx, name)
+		return err
+	})
+	return cred, err
+}
+
+// GetCredentials returns all the credentials.
+func (s *Store) GetCredentials(ctx context.Context) ([]*dkronpb.Credential, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.credentials")
+	defer span.End()
+
+	var creds []*dkronpb.Credential
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		creds, err = getCredentialsTx(tx)
+		return err
+	})
+	return creds, err
 }

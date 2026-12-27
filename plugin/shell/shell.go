@@ -61,7 +61,7 @@ func (s *Shell) ExecuteImpl(args *dktypes.ExecuteRequest, cb dkplugin.StatusHelp
 		shell = false
 	}
 	command := args.Config["command"]
-	env := strings.Split(args.Config["env"], ",")
+	env := dkplugin.SplitList(args.Config["env"])
 	cwd := args.Config["cwd"]
 
 	executionInfo := strings.Split(fmt.Sprintf("ENV_JOB_NAME=%s", args.JobName), ",")

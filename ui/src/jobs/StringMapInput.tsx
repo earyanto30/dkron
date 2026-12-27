@@ -17,6 +17,7 @@ import {
 import { InputHelperText, useInput } from 'react-admin';
 import { useFormContext } from 'react-hook-form';
 import { AdvancedJsonEditor } from './AdvancedJsonEditor';
+import { CredentialMenu } from './CredentialMenu';
 
 export type StringMap = Record<string, string>;
 export const EDITOR_ERRORS_FIELD = '__editor_errors';
@@ -35,6 +36,7 @@ interface KeyValueEditorProps {
     suggestedValues?: StringMap;
     emptyText?: string;
     advancedLabel?: string;
+    credentials?: boolean;
 }
 
 interface StringMapInputProps extends Omit<KeyValueEditorProps, 'value' | 'onChange' | 'onValidityChange'> {
@@ -89,6 +91,7 @@ export const KeyValueEditor = ({
     suggestedValues,
     emptyText = 'No entries configured.',
     advancedLabel = 'Edit as JSON',
+    credentials = false,
 }: KeyValueEditorProps) => {
     const [rows, setRows] = useState<MapRow[]>(() => rowsFromMap(value));
     const [visibleSecrets, setVisibleSecrets] = useState<Set<number>>(() => new Set());
@@ -151,7 +154,8 @@ export const KeyValueEditor = ({
             ) : (
                 <Stack spacing={1.25}>
                     {rows.map(row => {
-                        const secret = isSecretKey(row.key);
+                        // The name of a credential is not a secret
+                        const secret = isSecretKey(row.key) && !row.value.includes('{{credential:');
                         const visible = visibleSecrets.has(row.id);
                         return (
                             <Stack
@@ -198,6 +202,9 @@ export const KeyValueEditor = ({
                                         ),
                                     } : undefined}
                                 />
+                                {credentials && (
+                                    <CredentialMenu onSelect={reference => updateRow(row.id, { value: row.value + reference })} />
+                                )}
                                 <IconButton
                                     aria-label={`Remove ${row.key || 'entry'}`}
                                     color="error"

@@ -19,28 +19,31 @@ const (
 
 // auditActions names the changes made with each route. The route is used for the others.
 var auditActions = map[string]string{
-	"DELETE /v1/jobs/:job":              "job.delete",
-	"POST /v1/jobs/:job":                "job.run",
-	"POST /v1/jobs/:job/run":            "job.run",
-	"POST /v1/jobs/:job/toggle":         "job.toggle",
-	"DELETE /v1/jobs/:job/executions":   "job.delete_executions",
-	"POST /v1/users":                    "user.create",
-	"PUT /v1/users/:username":           "user.update",
-	"DELETE /v1/users/:username":        "user.delete",
-	"POST /v1/teams":                    "team.create",
-	"PUT /v1/teams/:team":               "team.update",
-	"DELETE /v1/teams/:team":            "team.delete",
-	"POST /v1/folders":                  "folder.create",
-	"DELETE /v1/folders/*path":          "folder.delete",
-	"POST /v1/me/password":              "account.password",
-	"POST /v1/me/logout-all":            "account.logout_all",
-	"PUT /v1/notifications":             "notifications.update",
-	"PUT /v1/security":                  "security.update",
-	"POST /v1/notifications/:type/test": "notifications.test",
-	"POST /v1/pause":                    "cluster.pause",
-	"POST /v1/unpause":                  "cluster.unpause",
-	"POST /v1/restore":                  "cluster.restore",
-	"POST /v1/leave":                    "cluster.leave",
+	"DELETE /v1/jobs/:job":               "job.delete",
+	"POST /v1/jobs/:job":                 "job.run",
+	"POST /v1/jobs/:job/run":             "job.run",
+	"POST /v1/jobs/:job/toggle":          "job.toggle",
+	"DELETE /v1/jobs/:job/executions":    "job.delete_executions",
+	"POST /v1/users":                     "user.create",
+	"PUT /v1/users/:username":            "user.update",
+	"DELETE /v1/users/:username":         "user.delete",
+	"POST /v1/teams":                     "team.create",
+	"PUT /v1/teams/:team":                "team.update",
+	"DELETE /v1/teams/:team":             "team.delete",
+	"POST /v1/credentials":               "credential.create",
+	"PUT /v1/credentials/:credential":    "credential.update",
+	"DELETE /v1/credentials/:credential": "credential.delete",
+	"POST /v1/folders":                   "folder.create",
+	"DELETE /v1/folders/*path":           "folder.delete",
+	"POST /v1/me/password":               "account.password",
+	"POST /v1/me/logout-all":             "account.logout_all",
+	"PUT /v1/notifications":              "notifications.update",
+	"PUT /v1/security":                   "security.update",
+	"POST /v1/notifications/:type/test":  "notifications.test",
+	"POST /v1/pause":                     "cluster.pause",
+	"POST /v1/unpause":                   "cluster.unpause",
+	"POST /v1/restore":                   "cluster.restore",
+	"POST /v1/leave":                     "cluster.leave",
 }
 
 // auditRequest records the change made by a request.
@@ -53,7 +56,7 @@ func (h *HTTPTransport) auditRequest(c *gin.Context, username string) {
 		}
 	}
 	target := c.GetString("audit_target")
-	for _, param := range []string{"job", "username", "team", "type"} {
+	for _, param := range []string{"job", "username", "team", "credential", "type"} {
 		if target == "" {
 			target = c.Param(param)
 		}

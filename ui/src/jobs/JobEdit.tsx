@@ -312,13 +312,14 @@ const ExecutorConfigInput = () => {
         <StringMapInput
             source="executor_config"
             label="Executor configuration"
-            helperText="Configuration values are strings. Recognized secrets are masked in the form."
+            helperText="Configuration values are strings. For passwords and tokens use a credential, others can see the values written here."
             keyOptions={config?.keys}
             suggestedValues={config?.defaults}
             emptyText={executor
                 ? `No configuration has been added for ${executor}.`
                 : 'Select an executor before adding configuration.'}
             advancedLabel="Edit executor config as JSON"
+            credentials
         />
     );
 };

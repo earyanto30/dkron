@@ -24,9 +24,11 @@ const (
 )
 
 type AgentRunRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Job           *Job                   `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
-	Execution     *Execution             `protobuf:"bytes,2,opt,name=execution,proto3" json:"execution,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Job       *Job                   `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	Execution *Execution             `protobuf:"bytes,2,opt,name=execution,proto3" json:"execution,omitempty"`
+	// secrets of the credentials in the executor config, the agent hides them in the output.
+	Secrets       []string `protobuf:"bytes,3,rep,name=secrets,proto3" json:"secrets,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -71,6 +73,13 @@ func (x *AgentRunRequest) GetJob() *Job {
 func (x *AgentRunRequest) GetExecution() *Execution {
 	if x != nil {
 		return x.Execution
+	}
+	return nil
+}
+
+func (x *AgentRunRequest) GetSecrets() []string {
+	if x != nil {
+		return x.Secrets
 	}
 	return nil
 }
@@ -175,10 +184,11 @@ var File_types_v1_agent_proto protoreflect.FileDescriptor
 
 const file_types_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x14types/v1/agent.proto\x12\btypes.v1\x1a\x14types/v1/dkron.proto\"e\n" +
+	"\x14types/v1/agent.proto\x12\btypes.v1\x1a\x14types/v1/dkron.proto\"\x7f\n" +
 	"\x0fAgentRunRequest\x12\x1f\n" +
 	"\x03job\x18\x01 \x01(\v2\r.types.v1.JobR\x03job\x121\n" +
-	"\texecution\x18\x02 \x01(\v2\x13.types.v1.ExecutionR\texecution\"C\n" +
+	"\texecution\x18\x02 \x01(\v2\x13.types.v1.ExecutionR\texecution\x12\x18\n" +
+	"\asecrets\x18\x03 \x03(\tR\asecrets\"C\n" +
 	"\x0eAgentRunStream\x121\n" +
 	"\texecution\x18\x01 \x01(\v2\x13.types.v1.ExecutionR\texecution\"@\n" +
 	"\x10AgentRunResponse\x12\x12\n" +

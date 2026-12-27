@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -43,6 +44,8 @@ type DkronGRPCClient interface {
 	DeleteTeam(name string) error
 	CreateFolder(path string) error
 	DeleteFolder(path string) error
+	SetCredential(req *typesv1.SetCredentialRequest) error
+	DeleteCredential(name string) error
 	AddAuditEvent(event *typesv1.AuditEvent) error
 	SetSecuritySettings(settings *typesv1.SecuritySettings) error
 }
@@ -602,7 +605,22 @@ func isRetryableError(err error) bool {
 
 // agentRunAttempt performs a single attempt of AgentRun
 func (grpcc *GRPCClient) agentRunAttempt(addr string, job *typesv1.Job, execution *typesv1.Execution) error {
-	var conn *grpc.ClientConn
+	// Only the agent gets the values, job keeps the names of the credentials
+	config, secrets, err := grpcc.agent.resolveCredentials(context.Background(), job.Executor, job.ExecutorConfig)
+	if err != nil {
+		// Record it, or nobody would know why the job doesn't run
+		execution.StartedAt = timestamppb.Now()
+		execution.FinishedAt = execution.StartedAt
+		execution.NodeName = grpcc.agent.config.NodeName
+		execution.Output = []byte("The job didn't run: " + err.Error())
+		execution.Attempt = job.Retries + 1 // it would fail again
+		return grpcc.ExecutionDone(string(grpcc.agent.Leader()), NewExecutionFromProto(execution))
+	}
+	agentJob := job
+	if len(secrets) > 0 || hasCredentials(job.ExecutorConfig) {
+		agentJob = proto.Clone(job).(*typesv1.Job)
+		agentJob.ExecutorConfig = config
+	}
 
 	// Initiate a connection with the server
 	conn, err := grpcc.Connect(string(addr))
@@ -618,8 +636,9 @@ func (grpcc *GRPCClient) agentRunAttempt(addr string, job *typesv1.Job, executio
 	// Streaming call
 	a := typesv1.NewAgentServiceClient(conn)
 	stream, err := a.AgentRun(context.Background(), &typesv1.AgentRunRequest{
-		Job:       job,
+		Job:       agentJob,
 		Execution: execution,
+		Secrets:   secrets,
 	})
 	if err != nil {
 		return err
@@ -769,6 +788,22 @@ func (grpcc *GRPCClient) SetSecuritySettings(settings *typesv1.SecuritySettings)
 func (grpcc *GRPCClient) CreateFolder(path string) error {
 	return grpcc.callLeader("CreateFolder", func(ctx context.Context, d typesv1.DkronClient) error {
 		_, err := d.CreateFolder(ctx, &typesv1.CreateFolderRequest{Path: path})
+		return err
+	})
+}
+
+// SetCredential calls the leader to create or update the credential
+func (grpcc *GRPCClient) SetCredential(req *typesv1.SetCredentialRequest) error {
+	return grpcc.callLeader("SetCredential", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.SetCredential(ctx, req)
+		return err
+	})
+}
+
+// DeleteCredential calls the leader to delete the credential
+func (grpcc *GRPCClient) DeleteCredential(name string) error {
+	return grpcc.callLeader("DeleteCredential", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.DeleteCredential(ctx, &typesv1.DeleteCredentialRequest{Name: name})
 		return err
 	})
 }

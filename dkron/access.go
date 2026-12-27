@@ -30,7 +30,7 @@ var (
 	// ErrTeamNotFound is returned when the team does not exist.
 	ErrTeamNotFound = errors.New("team not found")
 	// ErrTeamInUse is returned when deleting a team that jobs still refer to.
-	ErrTeamInUse = errors.New("the team is used by jobs, change them first")
+	ErrTeamInUse = errors.New("the team is used by jobs or credentials, change them first")
 	// ErrFolderNotFound is returned when a folder wasn't created.
 	ErrFolderNotFound = errors.New("folder not found")
 	// ErrFolderExists is returned when creating a folder that was already created.

@@ -118,27 +118,17 @@ func buildRunArgs(name string, args *dktypes.ExecuteRequest) ([]string, error) {
 		"run", "--rm", "--quiet", "--name=" + name, "--label=io.dkron.job=" + args.JobName,
 		"--env=ENV_JOB_NAME=" + args.JobName,
 	}
-	for _, env := range splitList(args.Config["env"]) {
+	for _, env := range dkplugin.SplitList(args.Config["env"]) {
 		// Without a value docker would copy the variable from this node, which may be a secret
 		if strings.Index(env, "=") < 1 {
 			return nil, fmt.Errorf("docker: env %q must have the format KEY=value", env)
 		}
 		run = append(run, "--env="+env)
 	}
-	for _, volume := range splitList(args.Config["volumes"]) {
+	for _, volume := range dkplugin.SplitList(args.Config["volumes"]) {
 		run = append(run, "--volume="+volume)
 	}
 	return append(append(run, "--", image), command...), nil
-}
-
-func splitList(list string) []string {
-	var items []string
-	for _, item := range strings.Split(list, ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			items = append(items, item)
-		}
-	}
-	return items
 }
 
 func containerName(jobName string) (string, error) {

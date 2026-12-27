@@ -13,6 +13,8 @@ service AgentService {
 message AgentRunRequest {
   Job job = 1;
   Execution execution = 2;
+  // secrets of the credentials in the executor config, the agent hides them in the output.
+  repeated string secrets = 3;
 }
 
 message AgentRunStream {

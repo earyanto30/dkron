@@ -39,10 +39,14 @@ type Storage interface {
 	GetUser(ctx context.Context, username string) (*typesv1.User, error)
 	GetUsers(ctx context.Context) ([]*typesv1.User, error)
 	SetTeam(ctx context.Context, team *typesv1.Team, create bool) error
-	// DeleteTeam fails if there are jobs that refer to the team.
+	// DeleteTeam fails if there are jobs or credentials that refer to the team.
 	DeleteTeam(ctx context.Context, name string) error
 	GetTeam(ctx context.Context, name string) (*typesv1.Team, error)
 	GetTeams(ctx context.Context) ([]*typesv1.Team, error)
+	SetCredential(ctx context.Context, cred *typesv1.Credential, create bool) error
+	DeleteCredential(ctx context.Context, name string) error
+	GetCredential(ctx context.Context, name string) (*typesv1.Credential, error)
+	GetCredentials(ctx context.Context) ([]*typesv1.Credential, error)
 	CreateFolder(ctx context.Context, path string) error
 	// DeleteFolder fails if the folder has jobs or subfolders.
 	DeleteFolder(ctx context.Context, path string) error

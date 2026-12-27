@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a Kubernetes executor
 - Organize jobs in folders
 - Accept cron expressions without the seconds field
+- Add credentials: encrypted secrets that jobs use by their name
 - Check the configuration of the built-in executors when saving a job
 - Show why a job is refused and in which field, instead of "Server communication error"
 - Agents that use retry-join join again after all the servers restart

@@ -19,9 +19,14 @@ const (
 type statusAgentHelper struct {
 	execution *typesv1.Execution
 	stream    typesv1.AgentService_AgentRunServer
+	secrets   []string
 }
 
 func (s *statusAgentHelper) Update(b []byte, c bool) (int64, error) {
+	if len(s.secrets) > 0 {
+		// A secret could be split between two parts. The complete output is masked at the end
+		b = nil
+	}
 	s.execution.Output = b
 	// Send partial execution
 	if err := s.stream.Send(&typesv1.AgentRunStream{
@@ -91,12 +96,14 @@ func (as *AgentServer) AgentRun(req *typesv1.AgentRunRequest, stream typesv1.Age
 		}, &statusAgentHelper{
 			stream:    stream,
 			execution: execution,
+			secrets:   req.Secrets,
 		})
 
 		if err == nil && out.Error != "" {
 			err = errors.New(out.Error)
 		}
 		if err != nil {
+			err = errors.New(string(maskSecrets([]byte(err.Error()), req.Secrets)))
 			as.logger.WithError(err).WithField("job", job.Name).WithField("plugin", executor).Error("grpc_agent: command error output")
 			success = false
 			_, _ = output.Write([]byte(err.Error() + "\n"))
@@ -114,7 +121,7 @@ func (as *AgentServer) AgentRun(req *typesv1.AgentRunRequest, stream typesv1.Age
 
 	execution.FinishedAt = timestamppb.Now()
 	execution.Success = success
-	execution.Output = output.Bytes()
+	execution.Output = maskSecrets(output.Bytes(), req.Secrets)
 
 	// Send the final execution
 	if err := stream.Send(&typesv1.AgentRunStream{

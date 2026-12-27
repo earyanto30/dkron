@@ -168,6 +168,12 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 
 	v1.GET("/stats", h.statsHandler)
 
+	v1.GET("/credentials", h.credentialsHandler)
+	v1.POST("/credentials", h.credentialSetHandler)
+	v1.GET("/credentials/:credential", h.credentialGetHandler)
+	v1.PUT("/credentials/:credential", h.credentialSetHandler)
+	v1.DELETE("/credentials/:credential", h.credentialDeleteHandler)
+
 	v1.GET("/notifications", h.notificationsGetHandler)
 	v1.PUT("/notifications", h.notificationsSetHandler)
 	v1.POST("/notifications/:type/test", h.notificationsTestHandler)
@@ -492,6 +498,11 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 			c.AbortWithStatusJSON(code, gin.H{"message": message})
 			return
 		}
+	}
+
+	if err := h.checkJobCredentials(c.Request.Context(), requestAccess(c), &job); err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, jobErrorBody("Job validation failed: ", err))
+		return
 	}
 
 	// Call gRPC SetJob

@@ -631,6 +631,122 @@ paths:
           description: The type is not enabled
         502:
           description: The message could not be sent
+  /credentials:
+    get:
+      tags:
+        - credentials
+      description: |
+        List the credentials the user can use in jobs, without their secrets.
+      operationId: getCredentials
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/credential'
+    post:
+      tags:
+        - credentials
+      description: |
+        Create a credential. Requires the admin role, or the manage level in its team.
+      operationId: createCredential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/credential'
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/credential'
+        "400":
+          description: Invalid values, or the servers have no shared key
+        "403":
+          description: The user can't manage the team
+        "409":
+          description: Credential already exists
+  /credentials/{credential}:
+    get:
+      tags:
+        - credentials
+      description: |
+        Show a credential, without its secret.
+      operationId: getCredential
+      parameters:
+        - name: credential
+          in: path
+          description: Name of the credential.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/credential'
+        "404":
+          description: Credential not found
+    put:
+      tags:
+        - credentials
+      description: |
+        Update a credential. Without a secret it keeps the current one.
+      operationId: updateCredential
+      parameters:
+        - name: credential
+          in: path
+          description: Name of the credential.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/credential'
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/credential'
+        "400":
+          description: Invalid values
+        "403":
+          description: The user can't manage the team
+        "404":
+          description: Credential not found
+    delete:
+      tags:
+        - credentials
+      description: |
+        Delete a credential.
+      operationId: deleteCredential
+      parameters:
+        - name: credential
+          in: path
+          description: Name of the credential.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+        "404":
+          description: Credential not found
+        "409":
+          description: The credential is used by jobs
   /teams:
     get:
       tags:
@@ -1116,6 +1232,31 @@ components:
             tls: {type: boolean}
             tls_expires: {type: string, format: date-time}
             trusted_proxies: {type: array, items: {type: string}}
+    credential:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          description: It can't be changed.
+          example: db
+        type:
+          type: string
+          enum: [secret_text, username_password]
+        username:
+          type: string
+          description: Only for username_password.
+        secret:
+          type: string
+          writeOnly: true
+          description: The secret or password. Responses never have it.
+        team:
+          type: string
+          description: Members who can manage the jobs of this team can use the credential. Without a team only admins can.
+        description:
+          type: string
     team:
       type: object
       properties:

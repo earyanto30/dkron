@@ -6,6 +6,7 @@ import { createHashHistory } from "history";
 import jobs from './jobs';
 import users from './users';
 import notifications from './notifications';
+import credentials from './credentials';
 import teams from './teams';
 import audit from './audit';
 import security from './security';
@@ -46,6 +47,7 @@ export const App = () => <Admin
     <Resource name="busy" options={{ label: 'Busy' }} list={BusyList} icon={PlayCircleOutlineIcon} />
     <Resource name="executions" />
     <Resource name="members" />
+    <Resource name="credentials" {...credentials} />
     <Resource name="notifications" {...notifications} />
     {window.DKRON_ACL_ENABLED ? <Resource name="teams" {...teams} /> : null}
     {window.DKRON_ACL_ENABLED ? <Resource name="users" {...users} /> : null}
