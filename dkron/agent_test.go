@@ -688,3 +688,50 @@ func TestAgent_RaftNotInitializedNoPanic(t *testing.T) {
 	assert.Nil(t, member, "leaderMember should return nil when raft is not initialized")
 	assert.Equal(t, ErrLeaderNotFound, err, "leaderMember should return ErrLeaderNotFound when raft is not initialized")
 }
+
+// A server that stops normally leaves the cluster, and Serf doesn't reconnect with
+// members that left.
+func TestAgent_RejoinsServerThatLeft(t *testing.T) {
+	serverIP, returnServerIP := testutil.TakeIP()
+	defer returnServerIP()
+	agentIP, returnAgentIP := testutil.TakeIP()
+	defer returnAgentIP()
+
+	startServer := func(rpcPort int) *Agent {
+		c := DefaultConfig()
+		c.BindAddr = serverIP.String()
+		c.NodeName = "server"
+		c.Server = true
+		c.BootstrapExpect = 1
+		c.LogLevel = logLevel
+		c.DevMode = true
+		c.DataDir = t.TempDir()
+		c.HTTPAddr = "127.0.0.1:0"
+		c.RPCPort = rpcPort
+		a := NewAgent(c)
+		require.NoError(t, a.Start())
+		return a
+	}
+	server := startServer(6868)
+
+	c := DefaultConfig()
+	c.BindAddr = agentIP.String()
+	c.NodeName = "agent"
+	c.DevMode = true
+	c.LogLevel = logLevel
+	c.RetryJoinLAN = []string{serverIP.String()}
+	c.RetryJoinIntervalLAN = 200 * time.Millisecond
+	a := NewAgent(c)
+	require.NoError(t, a.Start())
+	defer func() { _ = a.Stop() }()
+	require.Len(t, a.Servers(), 1)
+
+	require.NoError(t, server.Stop())
+	require.Eventually(t, func() bool { return len(a.Servers()) == 0 }, 10*time.Second, 50*time.Millisecond)
+
+	// Stop doesn't release the RPC port
+	server = startServer(6869)
+	defer func() { _ = server.Stop() }()
+	assert.Eventually(t, func() bool { return len(a.Servers()) == 1 && len(server.serf.Members()) == 2 },
+		10*time.Second, 50*time.Millisecond)
+}

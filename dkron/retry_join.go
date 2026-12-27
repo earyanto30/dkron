@@ -24,6 +24,21 @@ func (a *Agent) retryJoinLAN() {
 	}
 }
 
+// rejoinLAN joins again when there are no servers left. Serf reconnects with servers that
+// failed, but not with the ones that left, which is what they do when they restart.
+func (a *Agent) rejoinLAN() {
+	for {
+		select {
+		case <-a.serf.ShutdownCh():
+			return
+		case <-time.After(max(a.config.RetryJoinIntervalLAN, 100*time.Millisecond)):
+			if len(a.Servers()) == 0 {
+				a.retryJoinLAN()
+			}
+		}
+	}
+}
+
 // retryJoiner is used to handle retrying a join until it succeeds or all
 // retries are exhausted.
 type retryJoiner struct {

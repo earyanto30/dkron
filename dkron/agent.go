@@ -276,6 +276,9 @@ func (a *Agent) Start() error {
 	}
 
 	go a.eventLoop()
+	if !a.config.Server && len(a.config.RetryJoinLAN) > 0 {
+		go a.rejoinLAN()
+	}
 	a.ready = true
 
 	return nil
