@@ -575,6 +575,24 @@ paths:
           description: Invalid username or password
         "429":
           description: Too many failed attempts
+  /notification-types:
+    get:
+      tags:
+        - notifications
+      description: |
+        Tell which types of notification are enabled, without their settings.
+      operationId: getNotificationTypes
+      responses:
+        200:
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email: {type: boolean}
+                  email_default_recipient: {type: boolean}
+                  telegram: {type: boolean}
   /notifications:
     get:
       tags:
@@ -1408,7 +1426,7 @@ components:
             - Platform Team
         owner_email:
           type: string
-          description: Email of the owner
+          description: Addresses that receive the email notifications, separated by commas. Without it the default recipient is used.
           readOnly: false
           examples:
             - platform@example.com
@@ -1460,6 +1478,17 @@ components:
           minimum: 0
           maximum: 3650
           description: Days to keep the executions of this job. Without it, or with 0, the limit of the cluster is used.
+        notify_on:
+          type: string
+          enum: ["", success, failure, never]
+          description: When to notify that the job finished. Without it, always.
+        notify_by:
+          type: string
+          enum: ["", email, telegram]
+          description: How to notify. Without it, all the enabled types are used.
+        telegram_chat_id:
+          type: string
+          description: Telegram chats to notify, separated by commas. Without it the chat of the cluster is used.
         retries:
           type: integer
           description: Number of times to retry a failed job execution

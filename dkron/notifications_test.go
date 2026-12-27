@@ -2,12 +2,14 @@ package dkron
 
 import (
 	"bufio"
+	"context"
 	"encoding/base64"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -218,4 +220,62 @@ func TestFailedNotificationDoesNotBlockDependentJobs(t *testing.T) {
 		return strings.Contains(body, `"job_name":"child"`)
 	}, 10*time.Second, 200*time.Millisecond)
 	assert.Empty(t, telegram)
+}
+
+func TestNotificationsOfJob(t *testing.T) {
+	telegram := fakeTelegram(t)
+	smtpPort, mail := fakeSMTP(t)
+	c := setupAuthTest(t)
+	admin := c.mustLogin("admin", testAdminPassword)
+	alice := c.createUser(admin, "alice")
+	assert.JSONEq(t, `{"email":false,"email_default_recipient":false,"telegram":false}`, c.want(200, alice, "GET", "/v1/notification-types", ""))
+	c.want(200, admin, "PUT", "/v1/notifications", fmt.Sprintf(`{"telegram":{"enabled":true,"bot_token":%q,"chat_id":"-1"},
+		"email":{"enabled":true,"host":"127.0.0.1","port":%d,"from":"cron@example.com","to":"ops@example.com"}}`, testBotToken, smtpPort))
+	assert.JSONEq(t, `{"email":true,"email_default_recipient":true,"telegram":true}`, c.want(200, alice, "GET", "/v1/notification-types", ""))
+
+	for config, field := range map[string]string{
+		`"notify_on":"error"`:                     "notify_on",
+		`"notify_by":"sms"`:                       "notify_by",
+		`"owner_email":"a@example.com; b@x.com"`:  "owner_email",
+		`"owner_email":"a@example.com\nBcc: b@x"`: "owner_email",
+		`"telegram_chat_id":"my group"`:           "telegram_chat_id",
+	} {
+		assert.Contains(t, c.want(400, admin, "POST", "/v1/jobs", `{"name":"j","schedule":"@manually","executor":"none",`+config+`}`), `"`+field+`"`)
+	}
+
+	// received returns the chats and addresses notified of a result
+	received := func(config string, success bool) []string {
+		c.want(201, admin, "POST", "/v1/jobs", `{"name":"j","schedule":"@manually","executor":"none"`+config+`}`)
+		job, err := c.agent.Store.GetJob(context.Background(), "j", nil)
+		require.NoError(t, err)
+		require.NoError(t, c.agent.sendPostNotifications(&Execution{JobName: "j", Success: success}, nil, job))
+		res := []string{}
+		for {
+			select {
+			case m := <-telegram:
+				res = append(res, regexp.MustCompile(`"chat_id":"([^"]*)"`).FindStringSubmatch(m)[1])
+			case m := <-mail:
+				for _, to := range regexp.MustCompile(`RCPT TO:<([^>]*)>`).FindAllStringSubmatch(m, -1) {
+					res = append(res, to[1])
+				}
+			case <-time.After(100 * time.Millisecond):
+				return res
+			}
+		}
+	}
+	defaults := []string{"-1", "ops@example.com"}
+	both := `,"owner_email":"a@example.com, b@example.com","telegram_chat_id":"-5, @channel"`
+	for _, test := range []struct {
+		config           string
+		success, failure []string
+	}{
+		{``, defaults, defaults},
+		{both, []string{"-5", "@channel", "a@example.com", "b@example.com"}, []string{"-5", "@channel", "a@example.com", "b@example.com"}},
+		{both + `,"notify_on":"failure","notify_by":"email"`, nil, []string{"a@example.com", "b@example.com"}},
+		{both + `,"notify_on":"success","notify_by":"telegram"`, []string{"-5", "@channel"}, nil},
+		{`,"notify_on":"never"`, nil, nil},
+	} {
+		assert.ElementsMatch(t, test.success, received(test.config, true), test.config)
+		assert.ElementsMatch(t, test.failure, received(test.config, false), test.config)
+	}
 }

@@ -13,6 +13,7 @@ import (
 	"text/template"
 	"time"
 
+	"github.com/distribworks/dkron/v4/plugin"
 	"github.com/hashicorp/go-multierror"
 	"github.com/jordan-wright/email"
 	"github.com/sirupsen/logrus"
@@ -153,7 +154,7 @@ func (n *notifier) sendExecutionEmail() error {
 		data = bytes.NewBuffer([]byte(n.Execution.Output))
 	}
 	e := &email.Email{
-		To:      []string{n.Job.OwnerEmail},
+		To:      plugin.SplitList(n.Job.OwnerEmail),
 		From:    n.Config.MailFrom,
 		Subject: fmt.Sprintf("%s%s %s execution report", n.Config.MailSubjectPrefix, n.statusString(), n.Execution.JobName),
 		Text:    []byte(data.Bytes()),

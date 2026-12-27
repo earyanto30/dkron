@@ -108,7 +108,7 @@ const EmailFields = ({ saved }: { saved: boolean }) => (
             source="email.to"
             label="Default recipient"
             validate={email()}
-            helperText="Receives the notifications of jobs without a notification email, and the test"
+            helperText="Receives the notifications of jobs without their own recipients, and the test"
             fullWidth
         />
         <TestButton type="email" />
@@ -181,7 +181,7 @@ const Notifications = () => (
         <PageHeader
             icon={NotificationsIcon}
             title="Notifications"
-            description="Choose how to be notified each time a job finishes."
+            description="Set up how jobs notify when they finish. Each job can choose when, how and to whom in its own settings."
         />
         <CanAccess
             resource="notifications"

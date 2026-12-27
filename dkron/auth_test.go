@@ -247,6 +247,7 @@ func TestAuthRoles(t *testing.T) {
 		"POST /v1/users":                    "admin",
 		"GET /v1/users/:username":           "admin",
 		"GET /v1/notifications":             "admin",
+		"GET /v1/notification-types":        "user",
 		"PUT /v1/notifications":             "admin",
 		"POST /v1/notifications/:type/test": "admin",
 		"PUT /v1/users/:username":           "admin",

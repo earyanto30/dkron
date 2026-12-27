@@ -14,9 +14,11 @@ import {
   Button,
   useRecordContext,
   Labeled,
+  FunctionField,
 } from "react-admin";
 import ToggleButton from "./ToggleButton";
 import RunButton from "./RunButton";
+import { notifyByChoices, notifyOnChoices } from "./NotificationInput";
 import { DuplicateButton } from "./DuplicateButton";
 import ZeroDateField from "./ZeroDateField";
 import { JsonCodeField } from "./JsonCodeField";
@@ -24,6 +26,7 @@ import JobIcon from "@mui/icons-material/Update";
 import FullIcon from "@mui/icons-material/BatteryFull";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import SettingsIcon from "@mui/icons-material/Settings";
+import NotificationsIcon from "@mui/icons-material/NotificationsOutlined";
 import PlaylistPlayIcon from "@mui/icons-material/PlaylistPlay";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -290,6 +293,10 @@ const ExecutorFiles = () => {
   );
 };
 
+// An empty value is the first choice
+const choiceName = (choices: { id: string; name: string }[], value?: string) =>
+  (choices.find(({ id }) => id === value) ?? choices[0]).name;
+
 const JobShow = (props: any) => (
   <Show
     actions={false}
@@ -367,6 +374,26 @@ const JobShow = (props: any) => (
               </Labeled>
               <Labeled label="Concurrency">
                 <TextField source="concurrency" />
+              </Labeled>
+            </FieldGroup>
+          </CardContent>
+        </Card>
+
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <SectionHeader icon={NotificationsIcon} title="Notifications" />
+            <FieldGroup>
+              <Labeled label="When to notify">
+                <FunctionField render={(job: any) => choiceName(notifyOnChoices, job.notify_on)} />
+              </Labeled>
+              <Labeled label="Notify with">
+                <FunctionField render={(job: any) => job.notify_on === "never" ? "-" : choiceName(notifyByChoices, job.notify_by)} />
+              </Labeled>
+              <Labeled label="Telegram chats">
+                <TextField source="telegram_chat_id" emptyText="Default chat" />
+              </Labeled>
+              <Labeled label="Email recipients">
+                <FunctionField render={(job: any) => job.owner_email || "Default recipient"} />
               </Labeled>
             </FieldGroup>
           </CardContent>

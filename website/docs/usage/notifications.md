@@ -18,9 +18,22 @@ The message includes the last 1500 characters of the output. The servers need ac
 
 Set the SMTP server and the sender. Port `465` uses TLS from the start, other ports upgrade to TLS if the server supports it.
 
-Each email goes to the **Notification email** of the job, or to the default recipient if the job has none.
+Each email goes to the **Email recipients** of the job, or to the default recipient if the job has none.
 
 The [`mail-*` options](/docs/basics/configuration) are used until the settings are saved for the first time. After that only `mail-payload` and `mail-subject-prefix` still apply.
+
+## Settings of each job
+
+The **Notifications** section of the job form changes who is notified about that job, and how:
+
+| Setting | API field | Values |
+|---|---|---|
+| When to notify | `notify_on` | `failure`, `success`, `never`, or empty for every time |
+| Notify with | `notify_by` | `telegram`, `email`, or empty for both |
+| Telegram chats | `telegram_chat_id` | IDs or `@channel` names separated by commas, or empty for the default chat |
+| Email recipients | `owner_email` | Addresses separated by commas, or empty for the default recipient |
+
+A type is only used if an admin has enabled it in the **Notifications** page. All the jobs use the same bot, which must be in each chat. Webhooks and Cronitor, which are set in the configuration of the servers, don't follow these settings.
 
 ## Use the API
 

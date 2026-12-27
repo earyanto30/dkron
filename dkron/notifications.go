@@ -11,9 +11,11 @@ import (
 	"net/mail"
 	"net/url"
 	"regexp"
+	"slices"
 	"time"
 
 	typesv1 "github.com/distribworks/dkron/v4/gen/proto/types/v1"
+	"github.com/distribworks/dkron/v4/plugin"
 	"github.com/gin-gonic/gin"
 )
 
@@ -83,11 +85,66 @@ func (a *Agent) sendPostNotifications(execution *Execution, exGroup []*Execution
 	if recipient == "" {
 		recipient = settings.Email.To
 	}
+	if !job.notifiesBy("email", execution.Success) {
+		recipient = ""
+	}
+	// The webhooks and cronitor of the node don't depend on the job, so this is always called
 	err = SendPostNotifications(a.mailConfig(settings.Email), execution, exGroup, &Job{Name: job.Name, OwnerEmail: recipient}, a.logger)
-	if settings.Telegram.Enabled {
-		err = errors.Join(err, sendTelegram(settings.Telegram, telegramText(execution)))
+	if settings.Telegram.Enabled && job.notifiesBy("telegram", execution.Success) {
+		chats := job.TelegramChatID
+		if chats == "" {
+			chats = settings.Telegram.ChatId
+		}
+		for _, chat := range plugin.SplitList(chats) {
+			if e := sendTelegram(settings.Telegram.BotToken, chat, telegramText(execution)); e != nil {
+				err = errors.Join(err, fmt.Errorf("chat %s: %w", chat, e))
+			}
+		}
 	}
 	return err
+}
+
+// notifiesBy tells if the job wants to notify this result with a type of notification.
+func (j *Job) notifiesBy(kind string, success bool) bool {
+	if j.NotifyBy != "" && j.NotifyBy != kind {
+		return false
+	}
+	return j.NotifyOn == "" || success && j.NotifyOn == "success" || !success && j.NotifyOn == "failure"
+}
+
+// checkJobNotifications is only for the jobs that someone saves, see checkJobConfig.
+func checkJobNotifications(j *Job) error {
+	if !slices.Contains([]string{"", "success", "failure", "never"}, j.NotifyOn) {
+		return jobError("notify_on", "is %q, use success, failure or never, or leave it empty to always notify", j.NotifyOn)
+	}
+	if !slices.Contains([]string{"", "email", "telegram"}, j.NotifyBy) {
+		return jobError("notify_by", "is %q, use email or telegram, or leave it empty for both", j.NotifyBy)
+	}
+	for _, address := range plugin.SplitList(j.OwnerEmail) {
+		if parsed, err := mail.ParseAddress(address); err != nil || parsed.Address != address {
+			return jobError("owner_email", "%q is not a valid email address, separate them with commas", address)
+		}
+	}
+	for _, chat := range plugin.SplitList(j.TelegramChatID) {
+		if !validChatID.MatchString(chat) {
+			return jobError("telegram_chat_id", "%q is not valid, use the number of the chat or the @name of a public channel, separated by commas", chat)
+		}
+	}
+	return nil
+}
+
+// notificationTypesHandler tells everyone which types are enabled, without their settings.
+func (h *HTTPTransport) notificationTypesHandler(c *gin.Context) {
+	settings, err := h.agent.notificationSettings(c.Request.Context())
+	if err != nil {
+		abortWithError(c, http.StatusInternalServerError, err)
+		return
+	}
+	renderJSON(c, http.StatusOK, gin.H{
+		"email":                   settings.Email.Enabled,
+		"email_default_recipient": settings.Email.To != "",
+		"telegram":                settings.Telegram.Enabled,
+	})
 }
 
 func telegramText(ex *Execution) string {
@@ -105,16 +162,16 @@ func telegramText(ex *Execution) string {
 		ex.FinishedAt.Sub(ex.StartedAt).Round(time.Millisecond), string(output))
 }
 
-func sendTelegram(settings *typesv1.TelegramNotification, text string) error {
+func sendTelegram(botToken, chatID, text string) error {
 	payload, err := json.Marshal(struct {
 		ChatID string `json:"chat_id"`
 		Text   string `json:"text"`
-	}{settings.ChatId, text})
+	}{chatID, text})
 	if err != nil {
 		return err
 	}
 	client := &http.Client{Timeout: notificationTimeout}
-	resp, err := client.Post(telegramAPIURL+"/bot"+settings.BotToken+"/sendMessage", "application/json", bytes.NewReader(payload))
+	resp, err := client.Post(telegramAPIURL+"/bot"+botToken+"/sendMessage", "application/json", bytes.NewReader(payload))
 	if err != nil {
 		// The URL in this error includes the bot token
 		var urlErr *url.Error
@@ -286,7 +343,9 @@ func (h *HTTPTransport) notificationsTestHandler(c *gin.Context) {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "enable telegram first"})
 			return
 		}
-		send = func() error { return sendTelegram(settings.Telegram, telegramText(execution)) }
+		send = func() error {
+			return sendTelegram(settings.Telegram.BotToken, settings.Telegram.ChatId, telegramText(execution))
+		}
 	default:
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"message": "unknown notification type"})
 		return

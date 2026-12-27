@@ -60,6 +60,12 @@ type Job struct {
 	// keep_executions and keep_days limit the history of the job, 0 uses the cluster settings.
 	KeepExecutions uint32 `protobuf:"varint,34,opt,name=keep_executions,json=keepExecutions,proto3" json:"keep_executions,omitempty"`
 	KeepDays       uint32 `protobuf:"varint,35,opt,name=keep_days,json=keepDays,proto3" json:"keep_days,omitempty"`
+	// notify_on is success, failure or never. Empty is always.
+	NotifyOn string `protobuf:"bytes,36,opt,name=notify_on,json=notifyOn,proto3" json:"notify_on,omitempty"`
+	// notify_by is email or telegram. Empty is all the enabled ones.
+	NotifyBy string `protobuf:"bytes,37,opt,name=notify_by,json=notifyBy,proto3" json:"notify_by,omitempty"`
+	// telegram_chat_id has chats separated by commas. Empty uses the one of the cluster.
+	TelegramChatId string `protobuf:"bytes,38,opt,name=telegram_chat_id,json=telegramChatId,proto3" json:"telegram_chat_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -302,6 +308,27 @@ func (x *Job) GetKeepDays() uint32 {
 		return x.KeepDays
 	}
 	return 0
+}
+
+func (x *Job) GetNotifyOn() string {
+	if x != nil {
+		return x.NotifyOn
+	}
+	return ""
+}
+
+func (x *Job) GetNotifyBy() string {
+	if x != nil {
+		return x.NotifyBy
+	}
+	return ""
+}
+
+func (x *Job) GetTelegramChatId() string {
+	if x != nil {
+		return x.TelegramChatId
+	}
+	return ""
 }
 
 // JobAccess gives access to a job to a user or to the members of a team.
@@ -2522,7 +2549,7 @@ var File_types_v1_dkron_proto protoreflect.FileDescriptor
 
 const file_types_v1_dkron_proto_rawDesc = "" +
 	"\n" +
-	"\x14types/v1/dkron.proto\x12\btypes.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfb\v\n" +
+	"\x14types/v1/dkron.proto\x12\btypes.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdf\f\n" +
 	"\x03Job\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x12\x1a\n" +
@@ -2561,7 +2588,10 @@ const file_types_v1_dkron_proto_rawDesc = "" +
 	"\x06access\x18  \x03(\v2\x13.types.v1.JobAccessR\x06access\x12\x16\n" +
 	"\x06folder\x18! \x01(\tR\x06folder\x12'\n" +
 	"\x0fkeep_executions\x18\" \x01(\rR\x0ekeepExecutions\x12\x1b\n" +
-	"\tkeep_days\x18# \x01(\rR\bkeepDays\x1a7\n" +
+	"\tkeep_days\x18# \x01(\rR\bkeepDays\x12\x1b\n" +
+	"\tnotify_on\x18$ \x01(\tR\bnotifyOn\x12\x1b\n" +
+	"\tnotify_by\x18% \x01(\tR\bnotifyBy\x12(\n" +
+	"\x10telegram_chat_id\x18& \x01(\tR\x0etelegramChatId\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aA\n" +

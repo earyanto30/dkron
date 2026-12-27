@@ -49,6 +49,7 @@ import { ProcessorsInput } from './ProcessorsInput';
 import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput';
 import { pagePadding } from '../layout/Page';
 import { AccessInput } from './AccessInput';
+import { NotificationInput } from './NotificationInput';
 import { FolderInput } from './folders';
 import { executorFiles } from '../files';
 import { canUseJob, executorChoices, useAccess } from '../access';
@@ -334,7 +335,10 @@ const ExecutorConfigInput = () => {
 const fieldLabels: Record<string, string> = {
     name: 'Job name',
     folder: 'Folder',
-    owner_email: 'Notification email',
+    notify_on: 'When to notify',
+    notify_by: 'Notify with',
+    owner_email: 'Email recipients',
+    telegram_chat_id: 'Telegram chats',
     team: 'Team',
     access: 'Also share with',
     schedule: 'Schedule',
@@ -422,9 +426,12 @@ const validateJob = (values: Record<string, any>) => {
     if (!values.executor) errors.executor = 'Executor is required.';
     if (!values.schedule && !values.parent_job) errors.schedule = 'A schedule or parent job is required.';
     if (values.parent_job && values.parent_job === values.name) errors.parent_job = 'A job cannot depend on itself.';
-    if (values.owner_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.owner_email)) {
-        errors.owner_email = 'Enter a valid email address.';
-    }
+    const invalid = (list: string, valid: RegExp) =>
+        (list || '').split(',').map(item => item.trim()).find(item => item && !valid.test(item));
+    const badEmail = invalid(values.owner_email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    if (badEmail) errors.owner_email = `"${badEmail}" is not a valid email address. Separate them with commas.`;
+    const badChat = invalid(values.telegram_chat_id, /^(-?[0-9]+|@[A-Za-z0-9_]+)$/);
+    if (badChat) errors.telegram_chat_id = `"${badChat}" is not valid. Use a chat ID like -1001234, or @channel.`;
     if (values.retries !== undefined && (!Number.isInteger(Number(values.retries)) || Number(values.retries) < 0)) {
         errors.retries = 'Retries must be a non-negative whole number.';
     }
@@ -515,7 +522,7 @@ const JobForm = ({ creating }: { creating: boolean }) => {
         <SectionCard
             icon={InfoOutlinedIcon}
             title="Identity and ownership"
-            description="How operators identify this job and who receives notifications."
+            description="How operators identify this job."
         >
             <FieldGrid>
                 {!creating && (
@@ -545,12 +552,6 @@ const JobForm = ({ creating }: { creating: boolean }) => {
                     label="Owner"
                     readOnly
                     helperText="Set from the authenticated API identity."
-                />
-                <TextInput
-                    source="owner_email"
-                    label="Notification email"
-                    type="email"
-                    helperText="Receives the email notifications of this job. Leave empty to use the default recipient."
                 />
             </FieldGrid>
         </SectionCard>
@@ -654,6 +655,14 @@ const JobForm = ({ creating }: { creating: boolean }) => {
         </SectionCard>
 
         <SectionCard
+            icon={NotificationsOutlinedIcon}
+            title="Notifications"
+            description="Who is notified when this job finishes, and how."
+        >
+            <NotificationInput />
+        </SectionCard>
+
+        <SectionCard
             icon={RouteIcon}
             title="Targeting and output"
             description="Select target agents, attach metadata and process execution output."
@@ -678,7 +687,7 @@ const JobForm = ({ creating }: { creating: boolean }) => {
         </SectionCard>
 
         <Stack direction="row" spacing={1} alignItems="center" sx={{ color: 'text.secondary', mb: 2 }}>
-            <NotificationsOutlinedIcon fontSize="small" />
+            <InfoOutlinedIcon fontSize="small" />
             <Typography variant="caption">
                 Saving updates the job definition immediately on the Dkron leader.
             </Typography>

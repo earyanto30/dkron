@@ -174,6 +174,7 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 	v1.PUT("/credentials/:credential", h.credentialSetHandler)
 	v1.DELETE("/credentials/:credential", h.credentialDeleteHandler)
 
+	v1.GET("/notification-types", h.notificationTypesHandler)
 	v1.GET("/notifications", h.notificationsGetHandler)
 	v1.PUT("/notifications", h.notificationsSetHandler)
 	v1.POST("/notifications/:type/test", h.notificationsTestHandler)

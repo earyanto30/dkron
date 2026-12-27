@@ -40,7 +40,7 @@ func checkJobConfig(j *Job) error {
 			return jobError("processors", "%s: forward is %q, use true or false", name, config["forward"])
 		}
 	}
-	return nil
+	return checkJobNotifications(j)
 }
 
 // credentialProblems finds uses of credentials that would show them.

@@ -44,6 +44,12 @@ message Job {
   // keep_executions and keep_days limit the history of the job, 0 uses the cluster settings.
   uint32 keep_executions = 34;
   uint32 keep_days = 35;
+  // notify_on is success, failure or never. Empty is always.
+  string notify_on = 36;
+  // notify_by is email or telegram. Empty is all the enabled ones.
+  string notify_by = 37;
+  // telegram_chat_id has chats separated by commas. Empty uses the one of the cluster.
+  string telegram_chat_id = 38;
 }
 
 // JobAccess gives access to a job to a user or to the members of a team.

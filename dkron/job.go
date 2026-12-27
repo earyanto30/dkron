@@ -177,6 +177,13 @@ type Job struct {
 	KeepExecutions uint32 `json:"keep_executions,omitempty"`
 	KeepDays       uint32 `json:"keep_days,omitempty"`
 
+	// When to notify that the job finished: success, failure, never, or empty for always.
+	NotifyOn string `json:"notify_on,omitempty"`
+	// How to notify: email, telegram, or empty for all the enabled ones.
+	NotifyBy string `json:"notify_by,omitempty"`
+	// Chats separated by commas, empty uses the one of the cluster. The email is OwnerEmail.
+	TelegramChatID string `json:"telegram_chat_id,omitempty"`
+
 	logger *logrus.Entry
 }
 
@@ -197,6 +204,9 @@ func NewJobFromProto(in *proto.Job, logger *logrus.Entry) *Job {
 		Retries:        uint(in.Retries),
 		KeepExecutions: in.KeepExecutions,
 		KeepDays:       in.KeepDays,
+		NotifyOn:       in.NotifyOn,
+		NotifyBy:       in.NotifyBy,
+		TelegramChatID: in.TelegramChatId,
 		DependentJobs:  in.DependentJobs,
 		ParentJob:      in.ParentJob,
 		Concurrency:    in.Concurrency,
@@ -298,6 +308,9 @@ func (j *Job) ToProto() *proto.Job {
 		Retries:        uint32(j.Retries),
 		KeepExecutions: j.KeepExecutions,
 		KeepDays:       j.KeepDays,
+		NotifyOn:       j.NotifyOn,
+		NotifyBy:       j.NotifyBy,
+		TelegramChatId: j.TelegramChatID,
 		DependentJobs:  j.DependentJobs,
 		ParentJob:      j.ParentJob,
 		Concurrency:    j.Concurrency,
