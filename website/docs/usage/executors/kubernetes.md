@@ -9,6 +9,7 @@ The Kubernetes executor runs a container as a Kubernetes Job and waits for it. D
 | `image` | Yes | Image to run |
 | `command` | No | Arguments for the entrypoint of the image, as in `docker run`. Default: the command of the image |
 | `env` | No | Environment variables in the format "KEY1=value1,KEY2=value2". Values can't contain commas |
+| `env_file` | No | A [credential of type Env file](/docs/usage/credentials#use-an-env-file) with more environment variables, like "{{credential:app-env}}" |
 | `context` | No | Context of the kubeconfig file. Default: its current context |
 | `namespace` | No | Namespace of the Job. Default: the one of the context |
 | `cpu` | No | CPU reserved for the container, which is also its limit, like "500m" |

@@ -18,11 +18,14 @@ import {
 import KeyIcon from '@mui/icons-material/VpnKey';
 import { Alert } from '@mui/material';
 import { PageContainer, PageHeader } from '../layout/Page';
+import { useFormContext } from 'react-hook-form';
+import { UploadButton } from '../files';
 import { managedTeams, useAccess } from '../access';
 
 const types = [
     { id: 'secret_text', name: 'Secret text: a token, key or password' },
     { id: 'username_password', name: 'Username and password' },
+    { id: 'env_file', name: 'Env file: the variables of a .env file' },
 ];
 
 const CredentialList = () => (
@@ -38,7 +41,7 @@ const CredentialList = () => (
                 <TextField source="name" sortable={false} />
                 <FunctionField
                     label="Type"
-                    render={(record: any) => (record.type === 'secret_text' ? 'Secret text' : 'Username and password')}
+                    render={(record: any) => types.find(({ id }) => id === record.type)?.name.split(':')[0]}
                 />
                 <TextField source="username" sortable={false} emptyText="-" />
                 <FunctionField label="Team" render={(record: any) => record.team || 'Only admins'} />
@@ -65,6 +68,16 @@ const TeamInput = () => {
     );
 };
 
+const EnvUpload = () => {
+    const { setValue } = useFormContext();
+    return (
+        // Browsers don't see an extension in .env, so accepting only some would hide it
+        <UploadButton accept="" maxKB={64} onText={text => setValue('secret', text, { shouldDirty: true, shouldValidate: true })}>
+            Upload .env file
+        </UploadButton>
+    );
+};
+
 const CredentialFields = ({ creating = false }) => (
     <>
         <TextInput
@@ -80,7 +93,7 @@ const CredentialFields = ({ creating = false }) => (
             {({ formData }) => {
                 const secretProps = {
                     source: 'secret',
-                    label: formData.type === 'username_password' ? 'Password' : 'Secret',
+                    label: { username_password: 'Password', env_file: 'Contents of the .env file' }[formData.type as string] ?? 'Secret',
                     validate: creating ? required() : undefined,
                     helperText: creating
                         ? 'At least 4 characters. It is encrypted, and nobody can see it after saving'
@@ -93,14 +106,17 @@ const CredentialFields = ({ creating = false }) => (
                         <PasswordInput {...secretProps} autoComplete="new-password" />
                     </>
                 ) : (
-                    // A password field would lose the lines of private keys
-                    <TextInput
-                        {...secretProps}
-                        multiline
-                        maxRows={8}
-                        autoComplete="off"
-                        inputProps={{ spellCheck: false, style: { WebkitTextSecurity: 'disc' } as any }}
-                    />
+                    <>
+                        {/* A password field would lose the lines of private keys */}
+                        <TextInput
+                            {...secretProps}
+                            multiline
+                            maxRows={8}
+                            autoComplete="off"
+                            inputProps={{ spellCheck: false, style: { WebkitTextSecurity: 'disc' } as any }}
+                        />
+                        {formData.type === 'env_file' && <EnvUpload />}
+                    </>
                 );
             }}
         </FormDataConsumer>
@@ -111,7 +127,12 @@ const CredentialFields = ({ creating = false }) => (
 
 const Usage = () => (
     <FormDataConsumer>
-        {({ formData }) => (
+        {({ formData }) => (formData.type === 'env_file' ? (
+            <Alert severity="info" sx={{ width: '100%', boxSizing: 'border-box', mb: 2 }}>
+                Set <code>env_file</code> to <code>{`{{credential:${formData.name || 'name'}}}`}</code> in a python, shell, docker or
+                kubernetes job. It gets each variable of the file, like <code>os.environ["DB_PASSWORD"]</code> in Python.
+            </Alert>
+        ) : (
             <Alert severity="info" sx={{ width: '100%', boxSizing: 'border-box', mb: 2 }}>
                 Use <code>{`{{credential:${formData.name || 'name'}}}`}</code> in the executor configuration of a job
                 {formData.type === 'username_password' && (
@@ -119,7 +140,7 @@ const Usage = () => (
                 )}. For commands, put it in <code>env</code> as <code>{`PASSWORD={{credential:${formData.name || 'name'}}}`}</code> and
                 use <code>"$PASSWORD"</code>.
             </Alert>
-        )}
+        ))}
     </FormDataConsumer>
 );
 

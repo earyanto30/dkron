@@ -32,6 +32,7 @@ import { Box, Card, CardContent, Typography, Chip, Tooltip } from "@mui/material
 import { useState } from "react";
 import { apiUrl, httpClient } from "../dataProvider";
 import { canUseJob } from "../access";
+import { DownloadButton, executorFiles } from "../files";
 import JobDependencyDiagram from "./JobDependencyDiagram";
 import { pagePadding } from "../layout/Page";
 
@@ -271,6 +272,22 @@ const StyledJsonField = ({ source, label }: { source: string; label?: string }) 
   </Box>
 );
 
+const ExecutorFiles = () => {
+  const record = useRecordContext();
+  const files = Object.entries(executorFiles(record?.executor, record?.name))
+    .filter(([key]) => record?.executor_config?.[key]);
+  if (!record || !files.length) return null;
+  return (
+    <Box sx={{ mt: 1 }}>
+      {files.map(([key, fileName]) => (
+        <DownloadButton key={key} text={record.executor_config[key]} fileName={fileName}>
+          Download {fileName}
+        </DownloadButton>
+      ))}
+    </Box>
+  );
+};
+
 const JobShow = (props: any) => (
   <Show
     actions={false}
@@ -378,6 +395,7 @@ const JobShow = (props: any) => (
             </FieldGroup>
 
             <StyledJsonField source="executor_config" label="Executor Config" />
+            <ExecutorFiles />
             <StyledJsonField source="tags" label="Tags" />
             <StyledJsonField source="processors" label="Processors" />
             <StyledJsonField source="metadata" label="Metadata" />

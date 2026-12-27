@@ -1724,7 +1724,7 @@ func (x *DeleteTeamRequest) GetName() string {
 type Credential struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// type is secret_text or username_password.
+	// type is secret_text, username_password or env_file.
 	Type        string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	// team whose managers can use the credential. Without a team only admins can.

@@ -9,6 +9,7 @@ The Docker executor runs a container on the target node, using the `docker` comm
 | `image` | Yes | Image to run. It is pulled if the node doesn't have it |
 | `command` | No | Command to run in the container. Default: the command of the image |
 | `env` | No | Environment variables in the format "KEY1=value1,KEY2=value2" |
+| `env_file` | No | A [credential of type Env file](/docs/usage/credentials#use-an-env-file) with more environment variables, like "{{credential:app-env}}" |
 | `volumes` | No | Comma separated list of volume mappings, like "/logs:/var/log,data:/data:ro" |
 | `timeout` | No | Maximum execution time, like "10m", including the image pull. After it the container is removed and the execution fails. Default: no limit |
 

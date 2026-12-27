@@ -191,7 +191,7 @@ message DeleteTeamRequest {
 // Credential is a secret that jobs refer to by its name.
 message Credential {
   string name = 1;
-  // type is secret_text or username_password.
+  // type is secret_text, username_password or env_file.
   string type = 2;
   string description = 3;
   // team whose managers can use the credential. Without a team only admins can.

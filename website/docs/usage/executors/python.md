@@ -6,9 +6,10 @@ The Python executor runs a script on the target node, using the `python3` comman
 
 | Parameter | Required | Description |
 |-----------|:--------:|-------------|
-| `script` | Yes | Python code to run |
+| `script` | Yes | Python code to run, up to 256 KB |
 | `requirements` | No | Libraries to install, one per line, in the format of [requirements.txt](https://pip.pypa.io/en/stable/reference/requirements-file-format/) |
 | `env` | No | Environment variables in the format "KEY1=value1,KEY2=value2" |
+| `env_file` | No | A [credential of type Env file](/docs/usage/credentials#use-an-env-file) with more environment variables, like "{{credential:app-env}}" |
 | `timeout` | No | Maximum execution time, like "10m", including the installation of the libraries. After it the script and its child processes are stopped, and the execution fails. Default: no limit |
 | `cache` | No | "false" installs the libraries again in each run, and deletes them after it. Default: "true" |
 | `index_url` | No | Package index to download the libraries from. Default: the one configured in pip, usually PyPI |
@@ -32,6 +33,8 @@ The Python executor runs a script on the target node, using the `python3` comman
 The execution fails if the script ends with an exception or with an exit code other than 0, such as `sys.exit(1)`. The script also gets the job name in `ENV_JOB_NAME`.
 
 The script runs in an empty temporary directory that is deleted when it ends. Write the files you want to keep to another path.
+
+In the web UI, the buttons below `script` and `requirements` upload them from a file and download them. The page of the job also has the download buttons. Anyone who can view the job can read them.
 
 ## How the libraries are kept
 

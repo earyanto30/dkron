@@ -16,6 +16,9 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
+// maxScriptLength keeps jobs small, as they are copied to all the servers.
+const maxScriptLength = 256 * 1024
+
 var (
 	dockerImage         = regexp.MustCompile(`^([A-Za-z0-9.-]+(:[0-9]+)?/)?[a-z0-9]+([._/-]+[a-z0-9]+)*(:\w[\w.-]{0,127})?(@[a-z0-9]+:[0-9a-f]{32,})?$`)
 	kubernetesNamespace = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
@@ -45,6 +48,9 @@ func credentialProblems(executor string, config map[string]string) []string {
 	var problems []string
 	if slices.Contains([]string{"shell", "docker", "kubernetes"}, executor) && credentialRef.MatchString(config["command"]) {
 		problems = append(problems, `command can't have credentials. Add env with PASSWORD={{credential:name}}, and use "$PASSWORD" in the command`)
+	}
+	if file := config["env_file"]; file != "" && slices.Contains(envExecutors, executor) && credentialRef.FindString(file) != strings.TrimSpace(file) {
+		problems = append(problems, "env_file must be a credential of type .env file, like {{credential:name}}")
 	}
 	for _, key := range []string{"script", "requirements"} {
 		if executor == "python" && credentialRef.MatchString(config[key]) {
@@ -146,6 +152,9 @@ func executorConfigProblems(executor string, config map[string]string) []string 
 	case "python":
 		if strings.TrimSpace(config["script"]) == "" {
 			add("script is empty, write the Python code to run")
+		}
+		if len(config["script"]) > maxScriptLength {
+			add("script has %d KB, the maximum is %d KB", len(config["script"])/1024, maxScriptLength/1024)
 		}
 		for _, line := range strings.Split(config["requirements"], "\n") {
 			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") && !pythonRequirement.MatchString(line) {

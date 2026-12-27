@@ -50,11 +50,12 @@ import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput
 import { pagePadding } from '../layout/Page';
 import { AccessInput } from './AccessInput';
 import { FolderInput } from './folders';
+import { executorFiles } from '../files';
 import { canUseJob, executorChoices, useAccess } from '../access';
 
 const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = {
     shell: {
-        keys: ['command', 'shell', 'env', 'cwd', 'timeout', 'mem_limit', 'payload'],
+        keys: ['command', 'shell', 'env', 'env_file', 'cwd', 'timeout', 'mem_limit', 'payload'],
         defaults: { command: '', shell: 'true', timeout: '30s' },
     },
     http: {
@@ -65,15 +66,15 @@ const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = 
         defaults: { method: 'GET', url: '', timeout: '30', expectCode: '200' },
     },
     docker: {
-        keys: ['image', 'command', 'env', 'volumes', 'timeout'],
+        keys: ['image', 'command', 'env', 'env_file', 'volumes', 'timeout'],
         defaults: { image: '', command: '', timeout: '10m' },
     },
     kubernetes: {
-        keys: ['image', 'command', 'env', 'context', 'namespace', 'cpu', 'memory', 'timeout'],
+        keys: ['image', 'command', 'env', 'env_file', 'context', 'namespace', 'cpu', 'memory', 'timeout'],
         defaults: { image: '', command: '', timeout: '10m' },
     },
     python: {
-        keys: ['script', 'requirements', 'env', 'timeout', 'cache', 'index_url'],
+        keys: ['script', 'requirements', 'env', 'env_file', 'timeout', 'cache', 'index_url'],
         defaults: { script: '', requirements: '', timeout: '10m' },
     },
     grpc: {
@@ -311,6 +312,7 @@ const ScheduleInput = () => {
 
 const ExecutorConfigInput = () => {
     const executor = useWatch({ name: 'executor' }) || '';
+    const name = useWatch({ name: 'name' });
     const config = executorConfig[executor];
     return (
         <StringMapInput
@@ -324,6 +326,7 @@ const ExecutorConfigInput = () => {
                 : 'Select an executor before adding configuration.'}
             advancedLabel="Edit executor config as JSON"
             credentials
+            files={executorFiles(executor, name)}
         />
     );
 };

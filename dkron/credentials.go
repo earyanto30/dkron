@@ -28,6 +28,7 @@ import (
 const (
 	credentialSecretText       = "secret_text"
 	credentialUsernamePassword = "username_password"
+	credentialEnvFile          = "env_file"
 
 	// minSecretLength avoids masking common texts in the output of jobs.
 	minSecretLength = 4
@@ -123,6 +124,7 @@ func (a *Agent) resolveCredentials(ctx context.Context, executor string, config 
 		return config, nil, nil
 	}
 	var secrets []string
+	var envFile map[string]string
 	resolved := maps.Clone(config)
 	for key, value := range config {
 		var failed error
@@ -138,6 +140,10 @@ func (a *Agent) resolveCredentials(ctx context.Context, executor string, config 
 				failed = fmt.Errorf("%w: %s", err, name)
 				return ""
 			}
+			if err := checkEnvFileUse(executor, key, name, cred.Type); err != nil {
+				failed = err
+				return ""
+			}
 			if username {
 				if cred.Type != credentialUsernamePassword {
 					failed = fmt.Errorf("the credential %q has no username", name)
@@ -149,6 +155,10 @@ func (a *Agent) resolveCredentials(ctx context.Context, executor string, config 
 				failed = err
 				return ""
 			}
+			if cred.Type == credentialEnvFile {
+				envFile, failed = parseEnvFile(secret)
+				return ""
+			}
 			secrets = append(secrets, secret)
 			return escapeCredential(executor, key, secret, whole)
 		})
@@ -156,13 +166,16 @@ func (a *Agent) resolveCredentials(ctx context.Context, executor string, config 
 			return nil, nil, failed
 		}
 	}
+	if envFile != nil {
+		secrets = append(secrets, addEnvFile(resolved, envFile)...)
+	}
 	return resolved, secrets, nil
 }
 
 // escapeCredential keeps the format of the setting whatever characters the value has.
 func escapeCredential(executor, key, value string, whole bool) string {
 	switch {
-	case key == "env" && slices.Contains([]string{"shell", "docker", "kubernetes", "python"}, executor):
+	case key == "env" && slices.Contains(envExecutors, executor):
 		return strings.ReplaceAll(value, ",", plugin.EscapedComma)
 	case whole:
 		return value
@@ -240,6 +253,9 @@ func (h *HTTPTransport) checkJobCredentials(ctx context.Context, access *jobAcce
 			if username && cred.Type != credentialUsernamePassword {
 				return jobError("executor_config", "%s: the credential %q has no username", key, name)
 			}
+			if err := checkEnvFileUse(job.Executor, key, name, cred.Type); err != nil {
+				return jobError("executor_config", "%s: %s", key, err)
+			}
 		}
 	}
 	return nil
@@ -314,6 +330,10 @@ func (h *HTTPTransport) credentialSetHandler(c *gin.Context) {
 		if !ok {
 			return
 		}
+		if req.Secret == "" && req.Type != current.Type && (req.Type == credentialEnvFile || current.Type == credentialEnvFile) {
+			badRequest("the current secret isn't valid for the new type, enter it again")
+			return
+		}
 		cred.Name, cred.EncryptedSecret = current.Name, current.EncryptedSecret
 	}
 	cred.Type, cred.Description, cred.Team, cred.Username = req.Type, req.Description, req.Team, req.Username
@@ -322,8 +342,8 @@ func (h *HTTPTransport) credentialSetHandler(c *gin.Context) {
 	case !validCredentialName.MatchString(cred.Name):
 		badRequest("name must have 1 to 64 lowercase letters, numbers, _ or - and start with a letter or number")
 		return
-	case cred.Type != credentialSecretText && cred.Type != credentialUsernamePassword:
-		badRequest("type must be secret_text or username_password")
+	case !slices.Contains([]string{credentialSecretText, credentialUsernamePassword, credentialEnvFile}, cred.Type):
+		badRequest("type must be secret_text, username_password or env_file")
 		return
 	case cred.Type == credentialUsernamePassword && cred.Username == "":
 		badRequest("username is required")
@@ -338,7 +358,13 @@ func (h *HTTPTransport) credentialSetHandler(c *gin.Context) {
 		badRequest(fmt.Sprintf("the secret must have between %d and %d bytes, so it can be hidden in the output of jobs", minSecretLength, maxSecretLength))
 		return
 	}
-	if cred.Type == credentialSecretText {
+	if cred.Type == credentialEnvFile && req.Secret != "" {
+		if _, err := parseEnvFile(req.Secret); err != nil {
+			badRequest(err.Error())
+			return
+		}
+	}
+	if cred.Type != credentialUsernamePassword {
 		cred.Username = ""
 	}
 	if !requestAccess(c).canManageCredentials(cred.Team) {

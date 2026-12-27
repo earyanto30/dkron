@@ -1244,7 +1244,7 @@ components:
           example: db
         type:
           type: string
-          enum: [secret_text, username_password]
+          enum: [secret_text, username_password, env_file]
         username:
           type: string
           description: Only for username_password.

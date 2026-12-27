@@ -18,6 +18,7 @@ import { InputHelperText, useInput } from 'react-admin';
 import { useFormContext } from 'react-hook-form';
 import { AdvancedJsonEditor } from './AdvancedJsonEditor';
 import { CredentialMenu } from './CredentialMenu';
+import { DownloadButton, UploadButton } from '../files';
 
 export type StringMap = Record<string, string>;
 export const EDITOR_ERRORS_FIELD = '__editor_errors';
@@ -37,6 +38,8 @@ interface KeyValueEditorProps {
     emptyText?: string;
     advancedLabel?: string;
     credentials?: boolean;
+    // Keys whose value is a file, with its name
+    files?: Record<string, string>;
 }
 
 interface StringMapInputProps extends Omit<KeyValueEditorProps, 'value' | 'onChange' | 'onValidityChange'> {
@@ -92,6 +95,7 @@ export const KeyValueEditor = ({
     emptyText = 'No entries configured.',
     advancedLabel = 'Edit as JSON',
     credentials = false,
+    files = {},
 }: KeyValueEditorProps) => {
     const [rows, setRows] = useState<MapRow[]>(() => rowsFromMap(value));
     const [visibleSecrets, setVisibleSecrets] = useState<Set<number>>(() => new Set());
@@ -157,6 +161,7 @@ export const KeyValueEditor = ({
                         // The name of a credential is not a secret
                         const secret = isSecretKey(row.key) && !row.value.includes('{{credential:');
                         const visible = visibleSecrets.has(row.id);
+                        const fileName = files[row.key];
                         return (
                             <Stack
                                 key={row.id}
@@ -175,36 +180,58 @@ export const KeyValueEditor = ({
                                         <TextField {...params} label="Key" size="small" margin="none" />
                                     )}
                                 />
-                                <TextField
-                                    label="Value"
-                                    size="small"
-                                    value={row.value}
-                                    type={secret && !visible ? 'password' : 'text'}
-                                    multiline={isMultilineKey(row.key) && !secret}
-                                    maxRows={row.key === 'script' ? 20 : 6}
-                                    inputProps={row.key === 'script' ? { style: { fontFamily: 'monospace' }, spellCheck: false } : undefined}
-                                    onChange={event => updateRow(row.id, { value: event.target.value })}
-                                    sx={{ flex: 1 }}
-                                    InputProps={secret ? {
-                                        endAdornment: (
-                                            <InputAdornment position="end">
-                                                <IconButton
-                                                    size="small"
-                                                    aria-label={visible ? 'Hide value' : 'Show value'}
-                                                    onClick={() => {
-                                                        const next = new Set(visibleSecrets);
-                                                        visible ? next.delete(row.id) : next.add(row.id);
-                                                        setVisibleSecrets(next);
-                                                    }}
-                                                >
-                                                    {visible ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                                                </IconButton>
-                                            </InputAdornment>
-                                        ),
-                                    } : undefined}
-                                />
+                                <Box sx={{ flex: 1 }}>
+                                    <TextField
+                                        fullWidth
+                                        // The theme margin would push it below the key
+                                        margin="none"
+                                        label="Value"
+                                        size="small"
+                                        value={row.value}
+                                        type={secret && !visible ? 'password' : 'text'}
+                                        multiline={isMultilineKey(row.key) && !secret}
+                                        maxRows={row.key === 'script' ? 20 : 6}
+                                        inputProps={row.key === 'script' ? { style: { fontFamily: 'monospace' }, spellCheck: false } : undefined}
+                                        onChange={event => updateRow(row.id, { value: event.target.value })}
+                                        InputProps={secret ? {
+                                            endAdornment: (
+                                                <InputAdornment position="end">
+                                                    <IconButton
+                                                        size="small"
+                                                        aria-label={visible ? 'Hide value' : 'Show value'}
+                                                        onClick={() => {
+                                                            const next = new Set(visibleSecrets);
+                                                            visible ? next.delete(row.id) : next.add(row.id);
+                                                            setVisibleSecrets(next);
+                                                        }}
+                                                    >
+                                                        {visible ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            ),
+                                        } : undefined}
+                                    />
+                                    {fileName && (
+                                        <Stack direction="row" spacing={1}>
+                                            <UploadButton
+                                                accept={`${fileName.slice(fileName.lastIndexOf('.'))},text/plain`}
+                                                maxKB={256}
+                                                onText={text => updateRow(row.id, { value: text })}
+                                            />
+                                            <DownloadButton text={row.value} fileName={fileName} />
+                                        </Stack>
+                                    )}
+                                </Box>
                                 {credentials && (
-                                    <CredentialMenu onSelect={reference => updateRow(row.id, { value: row.value + reference })} />
+                                    // Files can't have credentials, but keep the columns aligned
+                                    <Box sx={fileName ? { visibility: 'hidden', display: { xs: 'none', sm: 'block' } } : undefined}>
+                                        <CredentialMenu
+                                            envFiles={row.key === 'env_file'}
+                                            onSelect={reference => updateRow(row.id, {
+                                                value: row.key === 'env_file' ? reference : row.value + reference,
+                                            })}
+                                        />
+                                    </Box>
                                 )}
                                 <IconButton
                                     aria-label={`Remove ${row.key || 'entry'}`}
