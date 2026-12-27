@@ -68,7 +68,7 @@ func (g *GRPC) ExecuteImpl(args *dktypes.ExecuteRequest) ([]byte, error) {
 	if args.Config["timeout"] != "" {
 		t, convErr := strconv.ParseInt(args.Config["timeout"], 10, 64)
 		if convErr != nil {
-			return output.Bytes(), errors.New("Invalid timeout")
+			return output.Bytes(), errors.Errorf("invalid timeout %q, it must be a number of seconds", args.Config["timeout"])
 		}
 
 		timeout = t
@@ -78,7 +78,7 @@ func (g *GRPC) ExecuteImpl(args *dktypes.ExecuteRequest) ([]byte, error) {
 	if args.Config["expectCode"] != "" {
 		t, convErr := strconv.ParseUint(args.Config["expectCode"], 10, 32)
 		if convErr != nil {
-			return output.Bytes(), errors.New("Invalid timeout")
+			return output.Bytes(), errors.Errorf("invalid expectCode %q, it must be the number of a gRPC code", args.Config["expectCode"])
 		}
 
 		expectedStatusCode = codes.Code(t)
@@ -87,7 +87,7 @@ func (g *GRPC) ExecuteImpl(args *dktypes.ExecuteRequest) ([]byte, error) {
 	var headers []string
 	if args.Config["headers"] != "" {
 		if err := json.Unmarshal([]byte(args.Config["headers"]), &headers); err != nil {
-			return output.Bytes(), errors.New("Parsing headers failed")
+			return output.Bytes(), errors.Wrap(err, "headers must be a JSON list of texts")
 		}
 	}
 

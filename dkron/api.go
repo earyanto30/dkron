@@ -2,6 +2,7 @@ package dkron
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"maps"
@@ -275,7 +276,7 @@ func (h *HTTPTransport) jobsHandler(c *gin.Context) {
 	})
 	if err != nil {
 		h.logger.WithError(err).Error("api: Unable to get jobs, store not reachable.")
-		c.AbortWithStatus(http.StatusInternalServerError)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 
@@ -321,13 +322,13 @@ func (h *HTTPTransport) foldersHandler(c *gin.Context) {
 	jobs, err := h.agent.Store.GetJobs(c.Request.Context(), nil)
 	if err != nil {
 		h.logger.WithError(err).Error("api: Unable to get jobs, store not reachable.")
-		c.AbortWithStatus(http.StatusInternalServerError)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 	created, err := h.agent.Store.GetFolders(c.Request.Context())
 	if err != nil {
 		h.logger.WithError(err).Error("api: Unable to get folders, store not reachable.")
-		c.AbortWithStatus(http.StatusInternalServerError)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 	access := requestAccess(c)
@@ -401,17 +402,51 @@ func (h *HTTPTransport) jobGetHandler(c *gin.Context) {
 		h.logger.Error(err)
 	}
 	if job == nil {
-		c.AbortWithStatus(http.StatusNotFound)
+		abortWithError(c, http.StatusNotFound, buntdb.ErrNotFound)
 		return
 	}
 	renderJSON(c, http.StatusOK, h.presentJob(c, job))
 }
 
+// abortWithError answers with the reason, for the UI to show it.
+func abortWithError(c *gin.Context, code int, err error) {
+	_ = c.Error(err)
+	message := status.Convert(err).Message()
+	if message == buntdb.ErrNotFound.Error() {
+		message = "not found, it may have been deleted"
+	}
+	c.AbortWithStatusJSON(code, gin.H{"message": message})
+}
+
+// jobErrorBody has the errors, and also under the name of their field, where the UI shows them.
+func jobErrorBody(prefix string, err error) gin.H {
+	errs := []error{err}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		errs = joined.Unwrap()
+	}
+	fields := gin.H{}
+	messages := []string{}
+	for _, err := range errs {
+		var jobErr *JobError
+		if errors.As(err, &jobErr) {
+			if fields[jobErr.Field] != nil {
+				continue
+			}
+			fields[jobErr.Field] = jobErr.Message
+		}
+		messages = append(messages, err.Error())
+	}
+	body := gin.H{"message": prefix + strings.Join(messages, "; ")}
+	if len(fields) > 0 {
+		body["errors"] = fields
+	}
+	return body
+}
+
 func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 	// Check if new job submissions are paused
 	if h.agent.IsNewJobsPaused() {
-		c.AbortWithStatus(http.StatusServiceUnavailable)
-		_, _ = c.Writer.WriteString("New job submissions are currently paused")
+		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"message": "New job submissions are currently paused"})
 		return
 	}
 
@@ -426,10 +461,9 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 		job = val.(Job)
 	} else {
 		// Parse values from JSON
-		if err := c.BindJSON(&job); err != nil {
+		if err := c.ShouldBindJSON(&job); err != nil {
 			h.logger.Error(err)
-			c.AbortWithStatus(http.StatusBadRequest)
-			_, _ = c.Writer.WriteString(fmt.Sprintf("Unable to parse payload: %s.", err))
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": fmt.Sprintf("Unable to parse payload: %s.", err)})
 			return
 		}
 
@@ -441,17 +475,15 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 		}
 	}
 	if c.Request.Method == http.MethodPut && c.Param("job") != job.Name {
-		c.AbortWithStatus(http.StatusBadRequest)
-		_, _ = c.Writer.WriteString("Job name cannot be changed after creation.")
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "Job name cannot be changed after creation."})
 		return
 	}
 	job.ID = job.Name
 	job.Folder = cleanFolder(job.Folder)
 
 	// Validate job
-	if err := job.Validate(); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
-		_, _ = c.Writer.WriteString(fmt.Sprintf("Job validation failed: %s.", err))
+	if err := errors.Join(checkJobConfig(&job), job.Validate()); err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, jobErrorBody("Job validation failed: ", err))
 		return
 	}
 
@@ -465,14 +497,15 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 	// Call gRPC SetJob
 	if err := h.agent.GRPCClient.SetJob(&job); err != nil {
 		s := status.Convert(err)
-
+		code := http.StatusInternalServerError
 		if s.Message() == ErrParentJobNotFound.Error() {
-			c.Status(http.StatusNotFound)
-		} else {
-			c.Status(http.StatusInternalServerError)
+			code = http.StatusNotFound
 		}
-
-		_, _ = c.Writer.WriteString(s.Message())
+		var body error = errors.New(s.Message())
+		if code == http.StatusNotFound {
+			body = jobError("parent_job", "%s: %q", ErrParentJobNotFound, job.ParentJob)
+		}
+		c.AbortWithStatusJSON(code, jobErrorBody("", body))
 		return
 	}
 
@@ -495,7 +528,7 @@ func (h *HTTPTransport) jobDeleteHandler(c *gin.Context) {
 	// Call gRPC DeleteJob
 	job, err := h.agent.GRPCClient.DeleteJob(jobName)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusNotFound, err)
+		abortWithError(c, http.StatusNotFound, err)
 		return
 	}
 	renderJSON(c, http.StatusOK, h.presentJob(c, job))
@@ -507,7 +540,7 @@ func (h *HTTPTransport) jobRunHandler(c *gin.Context) {
 	// Call gRPC RunJob
 	job, err := h.agent.GRPCClient.RunJob(jobName)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusNotFound, err)
+		abortWithError(c, http.StatusNotFound, err)
 		return
 	}
 
@@ -521,33 +554,33 @@ func (h *HTTPTransport) jobRunHandler(c *gin.Context) {
 func (h *HTTPTransport) restoreHandler(c *gin.Context) {
 	file, _, err := c.Request.FormFile("file")
 	if err != nil {
-		_ = c.AbortWithError(http.StatusNotFound, err)
+		abortWithError(c, http.StatusNotFound, err)
 		return
 	}
 
 	data, err := ioutil.ReadAll(file)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusBadRequest, err)
+		abortWithError(c, http.StatusBadRequest, err)
 		return
 	}
 
 	var jobs []*Job
 	err = json.Unmarshal(data, &jobs)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusBadRequest, err)
+		abortWithError(c, http.StatusBadRequest, err)
 		return
 	}
 
 	jobTree, err := generateJobTree(jobs)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusBadRequest, err)
+		abortWithError(c, http.StatusBadRequest, err)
 		return
 	}
 
 	result := h.agent.recursiveSetJob(jobTree)
 	resp, err := json.Marshal(result)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusBadRequest, err)
+		abortWithError(c, http.StatusBadRequest, err)
 		return
 	}
 
@@ -574,7 +607,7 @@ func (h *HTTPTransport) executionsHandler(c *gin.Context) {
 
 	job, err := h.agent.Store.GetJob(c.Request.Context(), jobName, nil)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusNotFound, err)
+		abortWithError(c, http.StatusNotFound, err)
 		return
 	}
 
@@ -587,6 +620,7 @@ func (h *HTTPTransport) executionsHandler(c *gin.Context) {
 		executions = make([]*Execution, 0)
 	} else if err != nil {
 		h.logger.Error(err)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 
@@ -615,9 +649,9 @@ func (h *HTTPTransport) executionsDeleteHandler(c *gin.Context) {
 	if err != nil {
 		// Check for specific error types to return appropriate status codes
 		if err.Error() == "rpc error: code = NotFound desc = not found" {
-			_ = c.AbortWithError(http.StatusNotFound, err)
+			abortWithError(c, http.StatusNotFound, err)
 		} else {
-			_ = c.AbortWithError(http.StatusInternalServerError, err)
+			abortWithError(c, http.StatusInternalServerError, err)
 		}
 		return
 	}
@@ -630,17 +664,17 @@ func (h *HTTPTransport) executionHandler(c *gin.Context) {
 
 	job, err := h.agent.Store.GetJob(c.Request.Context(), jobName, nil)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusNotFound, err)
+		abortWithError(c, http.StatusNotFound, err)
 		return
 	}
 
 	execution, err := h.agent.Store.GetExecution(c.Request.Context(), job.Name, executionName)
 	if err != nil {
 		if err == buntdb.ErrNotFound {
-			_ = c.AbortWithError(http.StatusNotFound, err)
+			abortWithError(c, http.StatusNotFound, err)
 		} else {
 			h.logger.WithError(err).Error("api: Error getting execution")
-			_ = c.AbortWithError(http.StatusInternalServerError, err)
+			abortWithError(c, http.StatusInternalServerError, err)
 		}
 		return
 	}
@@ -666,10 +700,12 @@ func (h *HTTPTransport) membersHandler(c *gin.Context) {
 func (h *HTTPTransport) leaderHandler(c *gin.Context) {
 	member, err := h.agent.leaderMember()
 	if err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
+		return
 	}
 	if member == nil {
-		c.AbortWithStatus(http.StatusNotFound)
+		abortWithError(c, http.StatusNotFound, errors.New("the cluster has no leader now"))
+		return
 	}
 	renderJSON(c, http.StatusOK, member)
 }
@@ -685,7 +721,8 @@ func (h *HTTPTransport) isLeaderHandler(c *gin.Context) {
 
 func (h *HTTPTransport) leaveHandler(c *gin.Context) {
 	if err := h.agent.Stop(); err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
+		return
 	}
 	renderJSON(c, http.StatusOK, h.agent.peers)
 }
@@ -695,7 +732,7 @@ func (h *HTTPTransport) jobToggleHandler(c *gin.Context) {
 
 	job, err := h.agent.Store.GetJob(c.Request.Context(), jobName, nil)
 	if err != nil {
-		_ = c.AbortWithError(http.StatusNotFound, err)
+		abortWithError(c, http.StatusNotFound, err)
 		return
 	}
 
@@ -704,7 +741,7 @@ func (h *HTTPTransport) jobToggleHandler(c *gin.Context) {
 
 	// Call gRPC SetJob
 	if err := h.agent.GRPCClient.SetJob(job); err != nil {
-		_ = c.AbortWithError(http.StatusUnprocessableEntity, err)
+		abortWithError(c, http.StatusUnprocessableEntity, err)
 		return
 	}
 
@@ -717,7 +754,7 @@ func (h *HTTPTransport) busyHandler(c *gin.Context) {
 
 	exs, err := h.agent.GetActiveExecutions()
 	if err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 
@@ -768,7 +805,7 @@ func (h *HTTPTransport) statsHandler(c *gin.Context) {
 	}
 	if err != nil {
 		h.logger.WithError(err).Error("api: Unable to get execution stats")
-		c.AbortWithStatus(http.StatusInternalServerError)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 

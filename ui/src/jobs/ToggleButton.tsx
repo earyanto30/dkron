@@ -17,7 +17,7 @@ const ToggleButton = () => {
                 refresh();
             })
             .catch((e) => {
-                notify('Error on toggle job', { type: 'warning' })
+                notify(e.message, { type: 'error' });
             })
             .finally(() => {
                 setLoading(false);

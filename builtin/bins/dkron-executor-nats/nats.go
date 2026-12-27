@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"log"
 
 	"github.com/armon/circbuf"
@@ -64,7 +65,7 @@ func (s *Nats) ExecuteImpl(args *dktypes.ExecuteRequest) ([]byte, error) {
 	nc, err := nats.Connect(args.Config["url"], nats.UserInfo(args.Config["userName"], args.Config["password"]))
 
 	if err != nil {
-		return output.Bytes(), errors.New("error connecting to NATS")
+		return output.Bytes(), fmt.Errorf("error connecting to NATS: %w", err)
 	}
 
 	nc.Publish(args.Config["subject"], []byte(args.Config["message"]))

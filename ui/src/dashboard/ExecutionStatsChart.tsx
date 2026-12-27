@@ -59,7 +59,7 @@ const ExecutionStatsChart = () => {
                 setError(null);
             } catch (err) {
                 console.error('Failed to fetch execution stats:', err);
-                setError('Failed to load statistics');
+                setError(`Failed to load statistics. ${(err as Error).message}`);
             } finally {
                 setLoading(false);
             }

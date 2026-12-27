@@ -205,8 +205,7 @@ func TestAPIJobCreateUpdateParentJob_NoParent(t *testing.T) {
 	resp.Body.Close()
 
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-	errJSON, _ := json.Marshal(ErrParentJobNotFound.Error())
-	assert.Contains(t, string(errJSON)+"\n", string(body))
+	assert.Contains(t, string(body), ErrParentJobNotFound.Error())
 }
 
 func TestAPIJobCreateUpdateParentJob_KeepDependents(t *testing.T) {
@@ -408,7 +407,7 @@ func TestAPIJobCreateUpdateJobWithInvalidParentIsNotCreated(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	body, _ := ioutil.ReadAll(resp.Body)
 	resp.Body.Close()
-	assert.Equal(t, ErrParentJobNotFound.Error(), string(body))
+	assert.Contains(t, string(body), ErrParentJobNotFound.Error())
 
 	resp, err = http.Get(baseURL + "/jobs/test_job")
 	require.NoError(t, err, err)

@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add teams and an access list on each job, to control who can view, run and manage it
 - Add a Kubernetes executor
 - Organize jobs in folders
+- Accept cron expressions without the seconds field
+- Check the configuration of the built-in executors when saving a job
+- Show why a job is refused and in which field, instead of "Server communication error"
 - Agents that use retry-join join again after all the servers restart
 - Only admins can write jobs with the shell, docker and kubernetes executors when login is enabled
 - Limit failed logins, let users change their password and close their sessions, and keep an audit log

@@ -12,7 +12,7 @@ import RunIcon from '@mui/icons-material/PlayArrow';
 const BulkRunButton = ({...props}: any) => {
     const notify = useNotify();
     const refresh = useRefresh();
-    const unselectAll = useUnselectAll;
+    const unselectAll = useUnselectAll('jobs');
     const [loading, setLoading] = useState(false);
     const { selectedIds } = useListContext();
     const runMany = () => {
@@ -23,14 +23,14 @@ const BulkRunButton = ({...props}: any) => {
                     notify('Success running job');
                 })
                 .catch((e) => {
-                    notify('Error on running job', { type: 'warning' })
+                    notify(`${id}: ${e.message}`, { type: 'error' });
                 })
                 .finally(() => {
                     setLoading(false);
                     refresh();
                 });
         }
-        unselectAll('jobs');
+        unselectAll();
     };
     return (
         <Button 

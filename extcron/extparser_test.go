@@ -110,3 +110,27 @@ func TestAfterScheduleParsing(t *testing.T) {
 		})
 	}
 }
+
+func TestOptionalSeconds(t *testing.T) {
+	now := time.Date(2020, 1, 1, 10, 0, 30, 0, time.UTC)
+	for spec, want := range map[string]time.Time{
+		"0 2 * * *":                 time.Date(2020, 1, 2, 2, 0, 0, 0, time.UTC),
+		"0 0 2 * * *":               time.Date(2020, 1, 2, 2, 0, 0, 0, time.UTC),
+		"*/5 * * * *":               time.Date(2020, 1, 1, 10, 5, 0, 0, time.UTC),
+		"45 * * * * *":              time.Date(2020, 1, 1, 10, 0, 45, 0, time.UTC),
+		"TZ=Asia/Jakarta 0 2 * * *": time.Date(2020, 1, 1, 19, 0, 0, 0, time.UTC),
+	} {
+		schedule, err := Parse(spec)
+		if err != nil {
+			t.Fatalf("%s: %s", spec, err)
+		}
+		if got := schedule.Next(now); !got.Equal(want) {
+			t.Errorf("%s: got %s, want %s", spec, got, want)
+		}
+	}
+	for _, spec := range []string{"0 2 * *", "0 0 2 * * * *", "61 2 * * *"} {
+		if _, err := Parse(spec); err == nil {
+			t.Errorf("%s: expected an error", spec)
+		}
+	}
+}

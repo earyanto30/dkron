@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
     Button as RaButton,
+    ValidationError,
     useInput,
     useListContext,
     useNotify,
@@ -247,7 +248,7 @@ const CreateFolderButton = ({ parent = '', onCreated, compact }: {
     );
 };
 
-const FolderField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+const FolderField = ({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string }) => {
     const [version, setVersion] = useState(0);
     const options = buildTree(useFolders(version)).map(({ path }) => path);
     // While they load, or if the user can't see the other jobs of the folder
@@ -261,7 +262,12 @@ const FolderField = ({ value, onChange }: { value: string; onChange: (value: str
                 onChange={(_, folder) => onChange(folder ?? '')}
                 noOptionsText="No folders yet"
                 renderInput={params => (
-                    <TextField {...params} label="Folder" helperText="Leave empty for no folder." />
+                    <TextField
+                        {...params}
+                        label="Folder"
+                        error={Boolean(error)}
+                        helperText={error ? <ValidationError error={error} /> : 'Leave empty for no folder.'}
+                    />
                 )}
             />
             <CreateFolderButton
@@ -277,8 +283,8 @@ const FolderField = ({ value, onChange }: { value: string; onChange: (value: str
 };
 
 export const FolderInput = () => {
-    const { field } = useInput({ source: 'folder', defaultValue: '' });
-    return <FolderField value={field.value ?? ''} onChange={field.onChange} />;
+    const { field, fieldState: { error } } = useInput({ source: 'folder', defaultValue: '' });
+    return <FolderField value={field.value ?? ''} onChange={field.onChange} error={error?.message} />;
 };
 
 export const BulkMoveButton = () => {

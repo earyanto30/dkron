@@ -340,3 +340,68 @@ func TestAccessCreateFolders(t *testing.T) {
 	assert.Contains(t, audit, `"folder.create"`)
 	assert.Contains(t, audit, `"finance/Monthly reports"`)
 }
+
+// The UI shows the message, and each error next to its field.
+func TestAccessJobErrors(t *testing.T) {
+	c := setupAuthTest(t)
+	admin := c.mustLogin("admin", testAdminPassword)
+	_, res := c.do(admin, "POST", "/v1/jobs", `{`)
+	assert.Contains(t, res, `"message":"Unable to parse payload`)
+
+	for _, test := range []struct{ change, field, want string }{
+		{`"name":"My job"`, "name", `"My job" contains illegal character "M"`},
+		{`"folder":"a//b"`, "folder", `"a//b"`},
+		{`"schedule":""`, "schedule", "it's empty"},
+		{`"schedule":"0 2 * *"`, "schedule", `"0 2 * *" has 4 fields. Use 5`},
+		{`"schedule":"0 25 * * *"`, "schedule", `"25" in "0 25 * * *" is not valid for hours`},
+		{`"schedule":"0 0 2 * FOO *"`, "schedule", `not valid for month`},
+		{`"schedule":"TZ=UTC 0 2 32 * *"`, "schedule", `not valid for day of month`},
+		{`"schedule":"@dayly"`, "schedule", "@daily"},
+		{`"timezone":"Jakarta"`, "timezone", `unknown timezone "Jakarta"`},
+		{`"concurrency":"maybe"`, "concurrency", "invalid concurrency"},
+		{`"parent_job":"nope"`, "parent_job", `not found: "nope"`},
+		{`"executor_config":{"timeout":"30"}`, "executor_config", `timeout is "30"`},
+		{`"executor_config":{"mem_limit":"lots"}`, "executor_config", `mem_limit is "lots"`},
+		{`"executor":"http","executor_config":{"timeout":"30s"}`, "executor_config", `timeout is "30s"`},
+		{`"name":"A","executor_config":{"timeout":"30","shell":"si"}`, "executor_config", `shell is "si", use true or false; timeout is "30"`},
+		{`"name":"A","executor_config":{"timeout":"30"}`, "name", "illegal"},
+		{`"processors":{"log":{"forward":"si"}}`, "processors", `log: forward is "si"`},
+	} {
+		job := map[string]any{"name": "a", "schedule": "@manually", "executor": "shell"}
+		require.NoError(t, json.Unmarshal([]byte("{"+test.change+"}"), &job))
+		body, _ := json.Marshal(job)
+		_, res := c.do(admin, "POST", "/v1/jobs", string(body))
+		var got struct {
+			Message string
+			Errors  map[string]string
+		}
+		require.NoError(t, json.Unmarshal([]byte(res), &got), res)
+		assert.Contains(t, got.Errors[test.field], test.want, res)
+		assert.Contains(t, got.Message, got.Errors[test.field])
+	}
+}
+
+// Every failed request explains the reason.
+func TestAccessErrorsHaveMessage(t *testing.T) {
+	c := setupAuthTest(t)
+	admin := c.mustLogin("admin", testAdminPassword)
+	c.do(admin, "POST", "/v1/jobs", `{"name":"lost","schedule":"@manually","executor":"http","tags":{"gpu":"true:1"}}`)
+	for route, want := range map[string]string{
+		"GET /v1/jobs/nope":              "not found",
+		"DELETE /v1/jobs/nope":           "not found",
+		"POST /v1/jobs/nope":             "not found",
+		"POST /v1/jobs/nope/toggle":      "not found",
+		"GET /v1/jobs/nope/executions":   "not found",
+		"GET /v1/jobs/lost/executions/x": "not found",
+		"POST /v1/restore":               "",
+		"POST /v1/jobs/lost":             "matches its target tags [gpu=true:1]",
+	} {
+		method, path, _ := strings.Cut(route, " ")
+		code, res := c.do(admin, method, path, "")
+		var got struct{ Message string }
+		require.NoError(t, json.Unmarshal([]byte(res), &got), "%s: %s", route, res)
+		assert.GreaterOrEqual(t, code, 400, route)
+		assert.NotEmpty(t, got.Message, route)
+		assert.Contains(t, got.Message, want, route)
+	}
+}

@@ -7,6 +7,17 @@ const localApiUrl = `${window.location.protocol}//${window.location.hostname}:80
 
 export const apiUrl = window.DKRON_API_URL || localApiUrl;
 
+const statusHelp: Record<number, string> = {
+    400: 'The server could not understand the request.',
+    403: "You don't have access to this.",
+    404: 'Not found. It may have been deleted.',
+    413: 'The request is too big for the server or its proxy.',
+    500: 'Dkron had an internal error. Its log has the details.',
+    502: "The proxy can't connect to Dkron. Check that it is running.",
+    503: 'Dkron is not available now. Try again in a moment.',
+    504: 'Dkron took too long to answer.',
+};
+
 export const httpClient = (url: String, options: fetchUtils.Options = {}) => {
     if (!options.headers) {
         options.headers = new Headers({ Accept: 'application/json' });
@@ -16,7 +27,16 @@ export const httpClient = (url: String, options: fetchUtils.Options = {}) => {
     if (token) {
         (options.headers as Headers).set('Authorization', `Bearer ${token}`);
     }
-    return fetchUtils.fetchJson(url, options);
+    return fetchUtils.fetchJson(url, options).catch(error => {
+        // Dkron explains its errors. This is for the others: proxies, the network...
+        if (error.name !== 'AbortError' && !error.body?.message) {
+            const request = `${options.method || 'GET'} ${new URL(String(url), window.location.href).pathname}`;
+            error.message = error.status
+                ? `${statusHelp[error.status] || 'The server refused the request.'} (error ${error.status}, ${request})`
+                : `Can't reach the Dkron server. Check your connection, and that Dkron is running. (${request})`;
+        }
+        throw error;
+    });
 };
 
 const dataProvider = jsonServerProvider(apiUrl, httpClient);

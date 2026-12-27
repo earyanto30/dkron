@@ -16,11 +16,11 @@ type ExtParser struct {
 
 // NewParser creates an ExtParser instance
 func NewParser() cron.ScheduleParser {
-	return ExtParser{cron.NewParser(cron.Second | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)}
+	return ExtParser{cron.NewParser(cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)}
 }
 
 // Parse parses a cron schedule specification. It accepts the cron spec with
-// mandatory seconds parameter, descriptors and the custom descriptors
+// or without the seconds field (0 by default), descriptors and the custom descriptors
 // "@at <date>", "@after <date> <duration>", "@manually" and "@minutely".
 func (p ExtParser) Parse(spec string) (cron.Schedule, error) {
 	switch spec {

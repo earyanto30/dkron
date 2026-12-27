@@ -344,7 +344,7 @@ const JobDependencyDiagram: React.FC = () => {
         setAllJobs(response.data as Job[]);
         setError(null);
       } catch (err) {
-        setError('Failed to load job dependencies');
+        setError(`Failed to load job dependencies. ${(err as Error).message}`);
         console.error('Error fetching jobs:', err);
       } finally {
         setLoading(false);

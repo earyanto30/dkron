@@ -12,7 +12,7 @@ import RunIcon from '@mui/icons-material/PlayArrow';
 const BulkToggleButton = ({...props}: any) => {
     const notify = useNotify();
     const refresh = useRefresh();
-    const unselectAll = useUnselectAll;
+    const unselectAll = useUnselectAll('jobs');
     const { selectedIds } = useListContext();
     const [loading, setLoading] = useState(false);
     const toggleMany = () => {
@@ -23,14 +23,14 @@ const BulkToggleButton = ({...props}: any) => {
                     notify('Job toggled');
                 })
                 .catch((e) => {
-                    notify('Error on job toggle', { type: 'warning' })
+                    notify(`${id}: ${e.message}`, { type: 'error' });
                 })
                 .finally(() => {
                     setLoading(false);
                     refresh();
                 });
         }
-        unselectAll('jobs');
+        unselectAll();
     };
     return (
         <Button 

@@ -177,13 +177,13 @@ func (s *HTTP) ExecuteImpl(args *types.ExecuteRequest) ([]byte, error) {
 
 	// match response code
 	if args.Config["expectCode"] != "" && !strings.Contains(args.Config["expectCode"]+",", fmt.Sprintf("%d,", resp.StatusCode)) {
-		return output.Bytes(), errors.New("received response code does not match the expected code")
+		return output.Bytes(), fmt.Errorf("received response code %d does not match the expected code %s", resp.StatusCode, args.Config["expectCode"])
 	}
 
 	// match response
 	if args.Config["expectBody"] != "" {
 		if m, _ := regexp.MatchString(args.Config["expectBody"], string(out)); !m {
-			return output.Bytes(), errors.New("received response body did not match the expected body")
+			return output.Bytes(), fmt.Errorf("received response body did not match the expected body %q", args.Config["expectBody"])
 		}
 	}
 

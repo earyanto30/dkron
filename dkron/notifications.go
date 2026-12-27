@@ -197,7 +197,7 @@ func validateNotificationSettings(s *typesv1.NotificationSettings) error {
 func (h *HTTPTransport) notificationsGetHandler(c *gin.Context) {
 	settings, err := h.agent.notificationSettings(c.Request.Context())
 	if err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 	renderJSON(c, http.StatusOK, newAPINotificationSettings(settings))
@@ -214,7 +214,7 @@ func (h *HTTPTransport) notificationsSetHandler(c *gin.Context) {
 	}
 	current, err := h.agent.notificationSettings(c.Request.Context())
 	if err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 
@@ -253,7 +253,7 @@ func (h *HTTPTransport) notificationsSetHandler(c *gin.Context) {
 	}
 
 	if err := h.agent.GRPCClient.SetNotificationSettings(settings); err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 	renderJSON(c, http.StatusOK, newAPINotificationSettings(settings))
@@ -263,7 +263,7 @@ func (h *HTTPTransport) notificationsSetHandler(c *gin.Context) {
 func (h *HTTPTransport) notificationsTestHandler(c *gin.Context) {
 	settings, err := h.agent.notificationSettings(c.Request.Context())
 	if err != nil {
-		_ = c.AbortWithError(http.StatusInternalServerError, err)
+		abortWithError(c, http.StatusInternalServerError, err)
 		return
 	}
 	now := time.Now()

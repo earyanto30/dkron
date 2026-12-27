@@ -9,11 +9,11 @@ Dkron uses a powerful cron expression format to define job schedules. This guide
 
 ## Basic Format
 
-A cron expression consists of 6 space-separated fields:
+A cron expression consists of 6 space-separated fields. The seconds are optional: the standard 5-field format, like `0 2 * * *`, runs at second 0.
 
 | Field name   | Mandatory? | Allowed values  | Allowed special characters |
 |------------- | ---------- | --------------- | -------------------------- |
-| Seconds      | Yes        | 0-59            | * / , - ~                  |
+| Seconds      | No         | 0-59            | * / , - ~                  |
 | Minutes      | Yes        | 0-59            | * / , - ~                  |
 | Hours        | Yes        | 0-23            | * / , - ~                  |
 | Day of month | Yes        | 1-31            | * / , - ? ~                |

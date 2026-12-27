@@ -17,7 +17,7 @@ const RunButton = () => {
                 refresh();
             })
             .catch((e) => {
-                notify('Error on running job', { type: 'warning' })
+                notify(e.message, { type: 'error' });
             })
             .finally(() => {
                 setLoading(false);

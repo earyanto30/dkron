@@ -77,7 +77,7 @@ const FullButton = ({ record }: any) => {
         record.output = data.output;
       })
       .catch((e) => {
-        notify("Error on loading full output", { type: "warning" });
+        notify(`Can't load the full output. ${e.message}`, { type: "error" });
       })
       .finally(() => {
         setLoading(false);

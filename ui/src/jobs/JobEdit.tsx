@@ -266,7 +266,7 @@ const TimezoneInput = () => {
                     {...params}
                     label="Timezone"
                     error={Boolean(error)}
-                    helperText={error?.message || 'Leave empty to use the Dkron server timezone.'}
+                    helperText={error?.message ? <ValidationError error={error.message} /> : 'Leave empty to use the Dkron server timezone.'}
                 />
             )}
         />
@@ -285,7 +285,7 @@ const ScheduleInput = () => {
                 fullWidth
                 helperText={parentJob
                     ? 'Optional when a parent job is selected. Add a schedule to allow both trigger paths.'
-                    : 'Six-field cron expression including seconds, or a Dkron descriptor.'}
+                    : 'Cron expression like 0 2 * * *, or a Dkron descriptor. Add a sixth field at the start for seconds.'}
             />
             <Stack direction="row" spacing={1} sx={{ mt: -1, mb: 2, flexWrap: 'wrap', gap: 0.5 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', mr: 0.5 }}>
@@ -323,6 +323,43 @@ const ExecutorConfigInput = () => {
     );
 };
 
+const fieldLabels: Record<string, string> = {
+    name: 'Job name',
+    folder: 'Folder',
+    owner_email: 'Notification email',
+    team: 'Team',
+    access: 'Also share with',
+    schedule: 'Schedule',
+    timezone: 'Timezone',
+    parent_job: 'Parent job',
+    starts_at: 'Starts at',
+    expires_at: 'Expires at',
+    executor: 'Executor',
+    concurrency: 'Concurrency',
+    retries: 'Retries',
+    executor_config: 'Executor configuration',
+    tags: 'Target tags',
+    metadata: 'Metadata',
+    processors: 'Output processors',
+};
+
+// The form is long, so the errors are also listed next to the save button.
+const FormErrors = () => {
+    const { errors } = useFormState();
+    const entries = Object.entries(errors).filter(([field]) => field !== 'root' && field !== EDITOR_ERRORS_FIELD);
+    if (!entries.length) return null;
+    return (
+        <Alert severity="error" sx={{ width: '100%', boxSizing: 'border-box', mt: 1 }}>
+            {entries.map(([field, error]) => (
+                <div key={field}>
+                    <strong>{fieldLabels[field] || field}:</strong>{' '}
+                    {error?.message ? <ValidationError error={error.message as any} /> : 'check the marked fields.'}
+                </div>
+            ))}
+        </Alert>
+    );
+};
+
 const JobFormToolbar = ({ creating }: { creating: boolean }) => {
     const navigate = useNavigate();
     const { isDirty } = useFormState();
@@ -337,9 +374,11 @@ const JobFormToolbar = ({ creating }: { creating: boolean }) => {
                 borderTop: '1px solid',
                 borderColor: 'divider',
                 gap: 1,
+                pb: { sm: 1 },
                 flexWrap: 'wrap',
             }}
         >
+            <FormErrors />
             <SaveButton
                 label={creating ? 'Create job' : 'Save changes'}
                 disabled={hasEditorErrors}
@@ -445,6 +484,7 @@ const JobForm = ({ creating }: { creating: boolean }) => {
         defaultValues={creating ? { ...defaultValues, executor: canUseShell ? 'shell' : 'http' } : undefined}
         validate={validateJob}
         warnWhenUnsavedChanges
+        disableInvalidFormNotification // the toolbar lists the errors
         toolbar={<JobFormToolbar creating={creating} />}
         sx={{
             width: '100%',
@@ -621,7 +661,7 @@ export const JobEdit = () => (
         transform={prepareJobForSave}
         sx={{
             '& .RaEdit-main': { p: pagePadding },
-            '& .RaEdit-card': { width: '100%', maxWidth: 1184, mx: 'auto' },
+            '& .RaEdit-card': { width: '100%', maxWidth: 1184, mx: 'auto', overflow: 'clip' /* hidden would stop the sticky toolbar */ },
         }}
     >
         <JobForm creating={false} />
@@ -635,7 +675,7 @@ export const JobCreate = () => (
         transform={prepareJobForSave}
         sx={{
             '& .RaCreate-main': { p: pagePadding },
-            '& .RaCreate-card': { width: '100%', maxWidth: 1184, mx: 'auto' },
+            '& .RaCreate-card': { width: '100%', maxWidth: 1184, mx: 'auto', overflow: 'clip' /* hidden would stop the sticky toolbar */ },
         }}
     >
         <JobForm creating />

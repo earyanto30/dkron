@@ -68,7 +68,7 @@ const ThemedLayout = (props: LayoutProps) => {
                     minWidth: 0,
                     maxWidth: '100%',
                     padding: 0,
-                    overflowX: 'hidden',
+                    overflowX: 'clip', // hidden would stop sticky elements inside
                 },
                 '& .RaLayout-content > *': {
                     minWidth: 0,

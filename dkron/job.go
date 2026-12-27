@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -388,6 +389,11 @@ func (j *Job) scheduleHash() string {
 	hash := j.nameHash()
 	parts := strings.Split(spec, " ")
 	partIndex := 0
+	fields := slices.DeleteFunc(strings.Fields(spec), func(f string) bool { return strings.Contains(f, "TZ=") })
+	if len(fields) == 5 {
+		// The seconds are optional
+		partIndex = 1
+	}
 	for index, part := range parts {
 		if strings.HasPrefix(part, "@") {
 			// this is a pre-defined scheduled, ignore everything
@@ -512,57 +518,112 @@ func (j *Job) isRunnable(logger *logrus.Entry) bool {
 	return true
 }
 
-// Validate validates whether all values in the job are acceptable.
+// JobError tells what to change in a job, and in which field of its JSON.
+type JobError struct {
+	Field   string
+	Message string
+}
+
+func (e *JobError) Error() string { return e.Message }
+
+func jobError(field, format string, args ...any) error {
+	return &JobError{Field: field, Message: fmt.Sprintf(format, args...)}
+}
+
+// Validate validates whether all values in the job are acceptable. Its errors are JobError.
 func (j *Job) Validate() error {
 	if j.Name == "" {
-		return fmt.Errorf("name cannot be empty")
+		return jobError("name", "name cannot be empty")
 	}
 
 	if valid, chr := isSlug(j.Name); !valid {
-		return fmt.Errorf("name contains illegal character '%s'", chr)
+		return jobError("name", "name %q contains illegal character %q, use only lowercase letters, numbers, '_' and '-'", j.Name, chr)
 	}
 
 	if j.Folder != "" {
 		if err := validateFolder(j.Folder); err != nil {
-			return err
+			return jobError("folder", "%s", err)
 		}
 	}
 
 	if j.ParentJob == j.Name {
-		return ErrSameParent
+		return jobError("parent_job", "%s", ErrSameParent)
 	}
 
 	// Validate schedule, allow empty schedule if parent job set.
 	if j.Schedule != "" || j.ParentJob == "" {
 		if _, err := extcron.Parse(j.scheduleHash()); err != nil {
-			return fmt.Errorf("%s: %s", ErrScheduleParse.Error(), err)
+			return jobError("schedule", "%s: %s", ErrScheduleParse, explainScheduleError(j.scheduleHash(), err))
 		}
 	}
 
 	if j.Concurrency != ConcurrencyAllow && j.Concurrency != ConcurrencyForbid && j.Concurrency != "" {
-		return ErrWrongConcurrency
+		return jobError("concurrency", "%s", ErrWrongConcurrency)
 	}
 
 	// An empty string is a valid timezone for LoadLocation
 	if _, err := time.LoadLocation(j.Timezone); err != nil {
-		return err
+		return jobError("timezone", "unknown timezone %q, use a name like Asia/Jakarta or UTC", j.Timezone)
 	}
 
-	if j.Executor == "shell" && j.ExecutorConfig["timeout"] != "" {
-		_, err := time.ParseDuration(j.ExecutorConfig["timeout"])
-		if err != nil {
-			return fmt.Errorf("Error parsing job timeout value")
+	if timeout := j.ExecutorConfig["timeout"]; j.Executor == "shell" && timeout != "" {
+		if _, err := time.ParseDuration(timeout); err != nil {
+			return jobError("executor_config", "timeout is %q, it needs a number and a unit, like 30s, 10m or 1h", timeout)
 		}
 	}
 
-	if j.Executor == "shell" && j.ExecutorConfig["mem_limit"] != "" {
-		err := validateMemoryLimit(j.ExecutorConfig["mem_limit"])
-		if err != nil {
-			return fmt.Errorf("Error parsing job memory limit value: %v", err)
+	if limit := j.ExecutorConfig["mem_limit"]; j.Executor == "shell" && limit != "" {
+		if err := validateMemoryLimit(limit); err != nil {
+			return jobError("executor_config", "mem_limit is %q: %s. Use a size like 512MB or 1GB", limit, err)
 		}
 	}
 
 	return nil
+}
+
+// scheduleFields are the parts of a cron expression, in order.
+var scheduleFields = []struct{ name, allowed string }{
+	{"seconds", "0-59"},
+	{"minutes", "0-59"},
+	{"hours", "0-23"},
+	{"day of month", "1-31"},
+	{"month", "1-12 or JAN-DEC"},
+	{"day of week", "0-6 or SUN-SAT"},
+}
+
+// explainScheduleError tells which part of the schedule is wrong and how to write it.
+func explainScheduleError(spec string, err error) string {
+	if strings.TrimSpace(spec) == "" {
+		return "it's empty. Use a cron expression like 0 2 * * *, or choose a parent job"
+	}
+	if strings.HasPrefix(spec, "@") {
+		return fmt.Sprintf("%q: %s. Use one like @every 5m, @hourly, @daily, @manually or @at 2030-01-31T08:00:00Z", spec, err)
+	}
+	fields := strings.Fields(spec)
+	if strings.Contains(fields[0], "TZ=") {
+		fields = fields[1:]
+	}
+	names := scheduleFields
+	switch len(fields) {
+	case 6:
+	case 5:
+		names = names[1:]
+	default:
+		return fmt.Sprintf("%q has %d fields. Use 5: minutes, hours, day of month, month and day of week, "+
+			"like 0 2 * * * for every day at 02:00. For seconds, add them at the start", spec, len(fields))
+	}
+	for i, field := range fields {
+		// Parse each one alone to find the wrong one
+		alone := []string{"*", "*", "*", "*", "*"}
+		if len(fields) == 6 {
+			alone = append(alone, "*")
+		}
+		alone[i] = field
+		if _, fieldErr := extcron.Parse(strings.Join(alone, " ")); fieldErr != nil {
+			return fmt.Sprintf("%q in %q is not valid for %s (%s). Allowed: %s", field, spec, names[i].name, fieldErr, names[i].allowed)
+		}
+	}
+	return fmt.Sprintf("%q: %s", spec, err)
 }
 
 // isSlug determines whether the given string is a proper value to be used as

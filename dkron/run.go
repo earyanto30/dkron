@@ -3,6 +3,8 @@ package dkron
 import (
 	"context"
 	"fmt"
+	"sort"
+	"strings"
 	"sync"
 
 	"github.com/hashicorp/serf/serf"
@@ -53,7 +55,12 @@ func (a *Agent) Run(ctx context.Context, jobName string, ex *Execution) (*Job, e
 
 	// In case no nodes found, return reporting the error
 	if len(targetNodes) < 1 {
-		return nil, fmt.Errorf("no target nodes found to run job %s", ex.JobName)
+		tags := []string{}
+		for name, value := range job.Tags {
+			tags = append(tags, name+"="+value)
+		}
+		sort.Strings(tags)
+		return nil, fmt.Errorf("no target nodes found to run job %s: no running node of this region matches its target tags [%s]", ex.JobName, strings.Join(tags, ", "))
 	}
 	a.logger.WithField("nodes", targetNodes).Debug("agent: Filtered nodes to run")
 

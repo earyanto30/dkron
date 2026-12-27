@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/distribworks/dkron/v4/extcron"
 	proto "github.com/distribworks/dkron/v4/gen/proto/types/v1"
 	"github.com/distribworks/dkron/v4/ntime"
 	"github.com/distribworks/dkron/v4/plugin"
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
+	"strings"
 )
 
 func getTestLogger() *logrus.Entry {
@@ -526,3 +528,19 @@ func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error           
 func (m *gRPCClientMock) SetSecuritySettings(settings *proto.SecuritySettings) error { return nil }
 func (m *gRPCClientMock) CreateFolder(path string) error                             { return nil }
 func (m *gRPCClientMock) DeleteFolder(path string) error                             { return nil }
+
+// Without the seconds, each ~ must get the same value as with them.
+func Test_scheduleHashWithoutSeconds(t *testing.T) {
+	for _, spec := range []string{"~ ~ ~ ~ ~", "0 ~ * * *", "TZ=Asia/Jakarta ~ ~ * * *"} {
+		zone, fields := "", spec
+		if strings.HasPrefix(spec, "TZ=") {
+			zone, fields, _ = strings.Cut(spec, " ")
+			zone += " "
+		}
+		short := &Job{Name: "some-job-name", Schedule: spec}
+		long := &Job{Name: "some-job-name", Schedule: zone + "0 " + fields}
+		assert.Equal(t, long.scheduleHash(), zone+"0 "+strings.TrimPrefix(short.scheduleHash(), zone))
+		_, err := extcron.Parse(short.scheduleHash())
+		assert.NoError(t, err)
+	}
+}
