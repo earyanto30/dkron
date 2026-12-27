@@ -72,6 +72,10 @@ const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = 
         keys: ['image', 'command', 'env', 'context', 'namespace', 'cpu', 'memory', 'timeout'],
         defaults: { image: '', command: '', timeout: '10m' },
     },
+    python: {
+        keys: ['script', 'requirements', 'env', 'timeout', 'cache', 'index_url'],
+        defaults: { script: '', requirements: '', timeout: '10m' },
+    },
     grpc: {
         keys: ['url', 'body', 'headers', 'timeout', 'expectCode'],
         defaults: { url: '', timeout: '30', expectCode: '0' },
@@ -429,6 +433,7 @@ const validateJob = (values: Record<string, any>) => {
         http: ['method', 'url'],
         docker: ['image'],
         kubernetes: ['image'],
+        python: ['script'],
         grpc: ['url'],
         kafka: ['brokerAddress', 'topic'],
         nats: ['url', 'subject'],

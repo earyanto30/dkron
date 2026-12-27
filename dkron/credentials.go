@@ -162,13 +162,13 @@ func (a *Agent) resolveCredentials(ctx context.Context, executor string, config 
 // escapeCredential keeps the format of the setting whatever characters the value has.
 func escapeCredential(executor, key, value string, whole bool) string {
 	switch {
-	case key == "env" && slices.Contains([]string{"shell", "docker", "kubernetes"}, executor):
+	case key == "env" && slices.Contains([]string{"shell", "docker", "kubernetes", "python"}, executor):
 		return strings.ReplaceAll(value, ",", plugin.EscapedComma)
 	case whole:
 		return value
 	case key == "headers" || key == "attributes":
 		return jsonEscape(value)
-	case key == "url":
+	case key == "url" || key == "index_url":
 		return urlEscape(value)
 	}
 	return value

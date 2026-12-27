@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 FROM alpine:3.20
 LABEL maintainer="Victor Castell <0x@vcastellm.xyz>"
 
-RUN apk add --no-cache bash ca-certificates docker-cli openssl tzdata
+RUN apk add --no-cache bash ca-certificates docker-cli openssl python3 tzdata
 
 EXPOSE 8080 8946
 

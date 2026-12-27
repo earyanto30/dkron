@@ -19,6 +19,7 @@ import (
 var (
 	dockerImage         = regexp.MustCompile(`^([A-Za-z0-9.-]+(:[0-9]+)?/)?[a-z0-9]+([._/-]+[a-z0-9]+)*(:\w[\w.-]{0,127})?(@[a-z0-9]+:[0-9a-f]{32,})?$`)
 	kubernetesNamespace = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	pythonRequirement   = regexp.MustCompile(`^([A-Za-z0-9][\w.-]*\s*(\[[^\]]*\])?\s*([=<>!~;@(#].*)?|-.*|\S*[/\\]\S*.*)$`)
 	httpCodes           = regexp.MustCompile(`^[1-5]\d\d(, *[1-5]\d\d)*,?$`)
 )
 
@@ -44,6 +45,11 @@ func credentialProblems(executor string, config map[string]string) []string {
 	var problems []string
 	if slices.Contains([]string{"shell", "docker", "kubernetes"}, executor) && credentialRef.MatchString(config["command"]) {
 		problems = append(problems, `command can't have credentials. Add env with PASSWORD={{credential:name}}, and use "$PASSWORD" in the command`)
+	}
+	for _, key := range []string{"script", "requirements"} {
+		if executor == "python" && credentialRef.MatchString(config[key]) {
+			problems = append(problems, key+` can't have credentials. For the script, add env with PASSWORD={{credential:name}} and use os.environ["PASSWORD"]. For private libraries, use index_url`)
+		}
 	}
 	if config["debug"] != "" && hasCredentials(config) {
 		problems = append(problems, "remove debug, it would write the credentials to the log of the node")
@@ -85,12 +91,12 @@ func executorConfigProblems(executor string, config map[string]string) []string 
 	isHeaders := func(v string) bool { return json.Unmarshal([]byte(v), &[]string{}) == nil }
 	isRegexp := func(v string) bool { _, err := regexp.Compile(v); return err == nil }
 	// The values of these aren't shown, because they can have passwords
-	checkURL := func(schemes ...string) {
-		u, err := url.Parse(config["url"])
-		if config["url"] == "" || err == nil && u.Host != "" && strings.Contains(" "+strings.Join(schemes, " ")+" ", " "+u.Scheme+" ") {
+	checkURL := func(key string, schemes ...string) {
+		u, err := url.Parse(config[key])
+		if config[key] == "" || err == nil && u.Host != "" && strings.Contains(" "+strings.Join(schemes, " ")+" ", " "+u.Scheme+" ") {
 			return
 		}
-		add("url is not valid, it must start with %s:// and have a host", strings.Join(schemes, ":// or "))
+		add("%s is not valid, it must start with %s:// and have a host", key, strings.Join(schemes, ":// or "))
 	}
 	checkCommand := func(operatorHelp string) {
 		parser := shellwords.NewParser()
@@ -101,13 +107,16 @@ func executorConfigProblems(executor string, config map[string]string) []string 
 			add("command can't use shell operators like |, >, & or ;. %s", operatorHelp)
 		}
 	}
-	checkContainer := func() {
-		checkCommand(`Wrap it in sh -c "..."`)
+	checkEnv := func() {
 		for _, env := range strings.Split(config["env"], ",") {
 			if env = strings.TrimSpace(env); env != "" && strings.Index(env, "=") < 1 {
 				add("env has %q, each variable must be like KEY=value, separated by commas", env)
 			}
 		}
+	}
+	checkContainer := func() {
+		checkCommand(`Wrap it in sh -c "..."`)
+		checkEnv()
 		check(dockerImage.MatchString, "use a name like alpine:3.20 or registry.example.com/team/app:1.0, in lowercase and without spaces", "image")
 		check(isDuration, "it needs a number and a unit, like 30s, 10m or 1h", "timeout")
 	}
@@ -134,8 +143,21 @@ func executorConfigProblems(executor string, config map[string]string) []string 
 		check(kubernetesNamespace.MatchString, "use only lowercase letters, numbers and dashes", "namespace")
 		check(isQuantity, "use an amount like 500m or 2", "cpu")
 		check(isQuantity, "use an amount like 256Mi or 1Gi", "memory")
+	case "python":
+		if strings.TrimSpace(config["script"]) == "" {
+			add("script is empty, write the Python code to run")
+		}
+		for _, line := range strings.Split(config["requirements"], "\n") {
+			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") && !pythonRequirement.MatchString(line) {
+				add("requirements has %q, put each library on its own line, like requests==2.32.3", line)
+			}
+		}
+		checkURL("index_url", "http", "https")
+		checkEnv()
+		check(isBool, "use true or false", "cache")
+		check(isDuration, "it needs a number and a unit, like 30s, 10m or 1h", "timeout")
 	case "http":
-		checkURL("http", "https")
+		checkURL("url", "http", "https")
 		check(regexp.MustCompile(`^[A-Za-z]+$`).MatchString, "use one like GET or POST", "method")
 		check(isSeconds, "it must be a number of seconds without a unit, like 30", "timeout")
 		check(isHeaders, `it must be a JSON list, like ["Content-Type: application/json"]`, "headers")
@@ -165,7 +187,7 @@ func executorConfigProblems(executor string, config map[string]string) []string 
 			add("saslMechanism is %q, use sha256 or sha512", m)
 		}
 	case "rabbitmq":
-		checkURL("amqp", "amqps")
+		checkURL("url", "amqp", "amqps")
 		check(isBool, "use true or false", "queue.durable", "queue.auto_delete", "queue.exclusive")
 		check(isTrueOrFalse, "use true or false", "queue.create")
 		check(func(v string) bool { return v == "0" || v == "1" || v == "2" }, "use 1 (transient) or 2 (persistent)", "message.delivery_mode")

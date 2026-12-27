@@ -22,7 +22,7 @@ func defaultSecuritySettings() *typesv1.SecuritySettings {
 		LoginBlockMinutes: 15,
 		MinPasswordLength: minPasswordLength,
 		// They run anything on the node or the cluster
-		AdminExecutors: []string{"shell", "docker", "kubernetes"},
+		AdminExecutors: []string{"shell", "docker", "kubernetes", "python"},
 	}
 }
 

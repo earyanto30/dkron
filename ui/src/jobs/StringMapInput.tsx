@@ -81,7 +81,7 @@ export const validateStringMap = (value: unknown): string | undefined => {
 };
 
 const isSecretKey = (key: string) => /(password|secret|token|private.?key|credential)/i.test(key);
-const isMultilineKey = (key: string) => /(command|body|message|payload|headers|attributes|certificate)/i.test(key);
+const isMultilineKey = (key: string) => /(command|script|requirements|body|message|payload|headers|attributes|certificate)/i.test(key);
 
 export const KeyValueEditor = ({
     value = {},
@@ -181,7 +181,8 @@ export const KeyValueEditor = ({
                                     value={row.value}
                                     type={secret && !visible ? 'password' : 'text'}
                                     multiline={isMultilineKey(row.key) && !secret}
-                                    maxRows={6}
+                                    maxRows={row.key === 'script' ? 20 : 6}
+                                    inputProps={row.key === 'script' ? { style: { fontFamily: 'monospace' }, spellCheck: false } : undefined}
                                     onChange={event => updateRow(row.id, { value: event.target.value })}
                                     sx={{ flex: 1 }}
                                     InputProps={secret ? {

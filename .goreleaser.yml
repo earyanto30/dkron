@@ -42,6 +42,15 @@ builds:
       binary: dkron-executor-kubernetes
 
     - <<: *xbuild
+      main: ./builtin/bins/dkron-executor-python/
+      id: dkron-executor-python
+      binary: dkron-executor-python
+      goos:
+          - freebsd
+          - darwin
+          - linux
+
+    - <<: *xbuild
       main: ./builtin/bins/dkron-executor-nats/
       id: dkron-executor-nats
       binary: dkron-executor-nats
@@ -128,6 +137,7 @@ dockers:
           - dkron-executor-rabbitmq
           - dkron-executor-docker
           - dkron-executor-kubernetes
+          - dkron-executor-python
           - dkron-executor-nats
           - dkron-executor-kafka
           - dkron-executor-gcppubsub

@@ -90,7 +90,7 @@ const SecurityForm = () => {
                         fullWidth
                     />
                     <Alert severity="warning" sx={{ mt: 1 }}>
-                        The shell and docker executors can take control of the nodes, and kubernetes runs
+                        The shell, docker and python executors can take control of the nodes, and kubernetes runs
                         anything the cluster allows. If you remove them, anyone who manages jobs in a team can do it.
                     </Alert>
                 </Section>

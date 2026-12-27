@@ -205,7 +205,7 @@ func TestAccessTeams(t *testing.T) {
 	assert.JSONEq(t, `{"id":"x","name":"x","members":[{"username":"alice","level":"run"}]}`,
 		c.want(200, admin, "PUT", "/v1/teams/x", `{"members":[{"username":"alice","level":"run"}]}`))
 	assert.JSONEq(t, `{"username":"alice","role":"user","teams":{"x":"run"}}`, c.want(200, alice, "GET", "/v1/me", ""))
-	assert.JSONEq(t, `{"users":["admin","alice"],"teams":["x"],"admin_executors":["shell","docker","kubernetes"],"min_password_length":8}`, c.want(200, alice, "GET", "/v1/access-options", ""))
+	assert.JSONEq(t, `{"users":["admin","alice"],"teams":["x"],"admin_executors":["shell","docker","kubernetes","python"],"min_password_length":8}`, c.want(200, alice, "GET", "/v1/access-options", ""))
 }
 
 func TestAccessOwnAccount(t *testing.T) {

@@ -24,6 +24,7 @@ services:
       - DKRON_TLS_KEY_FILE=/etc/dkron/tls/node.key
     volumes:
       - dkron-data:/var/lib/dkron
+      - server-python-cache:/root/.cache/dkron-python
       - ./certs/server:/etc/dkron/tls:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
@@ -55,6 +56,8 @@ services:
       # Cluster of the kubernetes executor, see scripts/setup-kubernetes.sh
       - KUBECONFIG=/etc/dkron/kube/config
     volumes:
+      # Libraries of the python executor. Not shared with the server, as jobs can write to it
+      - agent-python-cache:/root/.cache/dkron-python
       - ./kube:/etc/dkron/kube:ro
       - ./certs/agent:/etc/dkron/tls:ro
       # Lets jobs use the docker executor. It gives them full control of the host
@@ -67,6 +70,8 @@ services:
 
 volumes:
   dkron-data:
+  server-python-cache:
+  agent-python-cache:
 
 networks:
   dkron-net:

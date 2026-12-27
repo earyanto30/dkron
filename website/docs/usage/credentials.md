@@ -31,9 +31,9 @@ In the executor configuration, the key button inserts a reference to a credentia
 }
 ```
 
-The server replaces them each time the job runs. Special characters are escaped in `url` and `headers`, unless the reference is the whole value.
+The server replaces them each time the job runs. Special characters are escaped in `url`, `index_url` and `headers`, unless the reference is the whole value.
 
-The `command` of the shell, docker and kubernetes executors can't have credentials. Use environment variables, which also work with any character:
+The `command` of the shell, docker and kubernetes executors can't have credentials, nor the `script` and `requirements` of [python](/docs/usage/executors/python). Use environment variables, which also work with any character:
 
 ```json
 {
