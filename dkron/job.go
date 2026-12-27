@@ -435,6 +435,19 @@ func (j *Job) scheduleHash() string {
 	return strings.Join(parts, " ")
 }
 
+// cronSpec returns the schedule with the timezone of the job, unless the schedule already has
+// one or is a descriptor, as they don't support timezones.
+func (j *Job) cronSpec() string {
+	schedule := j.scheduleHash()
+	if j.Timezone != "" &&
+		!strings.HasPrefix(schedule, "@") &&
+		!strings.HasPrefix(schedule, "TZ=") &&
+		!strings.HasPrefix(schedule, "CRON_TZ=") {
+		schedule = "CRON_TZ=" + j.Timezone + " " + schedule
+	}
+	return schedule
+}
+
 // GetNext returns the job's next schedule from now
 func (j *Job) GetNext() (time.Time, error) {
 	if j.StartsAt.HasValue() && time.Now().Before(j.StartsAt.Get()) {
@@ -442,7 +455,7 @@ func (j *Job) GetNext() (time.Time, error) {
 	}
 
 	if j.Schedule != "" {
-		s, err := extcron.Parse(j.scheduleHash())
+		s, err := extcron.Parse(j.cronSpec())
 		if err != nil {
 			return time.Time{}, err
 		}

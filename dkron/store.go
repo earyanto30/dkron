@@ -182,7 +182,7 @@ func (s *Store) SetJob(ctx context.Context, job *Job, copyDependentJobs bool) er
 			}
 		}
 
-		if job.Schedule != ej.Schedule {
+		if job.Schedule != ej.Schedule || job.Timezone != ej.Timezone {
 			job.Next, err = job.GetNext()
 			if err != nil {
 				return err

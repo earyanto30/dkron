@@ -1,4 +1,4 @@
-import { fetchUtils } from 'ra-core';
+import { HttpError, fetchUtils } from 'ra-core';
 import jsonServerProvider from 'ra-data-json-server';
 import { stringify } from 'query-string';
 import { DataProvider } from 'react-admin';
@@ -41,14 +41,29 @@ export const httpClient = (url: String, options: fetchUtils.Options = {}) => {
 
 const dataProvider = jsonServerProvider(apiUrl, httpClient);
 
+// The API replaces the job if it exists, which someone creating a job doesn't expect.
+const checkNewJob = (name: string) =>
+    httpClient(`${apiUrl}/jobs/${encodeURIComponent(name)}`).then(
+        () => {
+            const message = `There is already a job called ${name}, choose another name.`;
+            throw new HttpError(message, 409, { message, errors: { name: message } });
+        },
+        error => {
+            if (error.status !== 404) throw error;
+        }
+    );
+
 const dkronDataProvider: DataProvider = {
     ...dataProvider,
     // The default returns the submitted data, which would keep new passwords in the cache
-    create: (resource: string, params: any) =>
-        httpClient(`${apiUrl}/${resource}`, {
+    create: async (resource: string, params: any) => {
+        if (resource === 'jobs') await checkNewJob(params.data.name);
+        const { json } = await httpClient(`${apiUrl}/${resource}`, {
             method: 'POST',
             body: JSON.stringify(params.data),
-        }).then(({ json }) => ({ data: json })),
+        });
+        return { data: json };
+    },
     getManyReference: (resource: any, params: any) => {
         const { page, perPage } = params.pagination;
         const { field, order } = params.sort;

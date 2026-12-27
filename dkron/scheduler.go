@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"expvar"
-	"strings"
 	"sync"
 
 	"github.com/hashicorp/go-metrics"
@@ -156,18 +155,7 @@ func (s *Scheduler) AddJob(job *Job) error {
 		"job": job.Name,
 	}).Debug("scheduler: Adding job to cron")
 
-	// If Timezone is set on the job, and not explicitly in its schedule,
-	// AND its not a descriptor (that don't support timezones), add the
-	// timezone to the schedule so robfig/cron knows about it.
-	schedule := job.scheduleHash()
-	if job.Timezone != "" &&
-		!strings.HasPrefix(schedule, "@") &&
-		!strings.HasPrefix(schedule, "TZ=") &&
-		!strings.HasPrefix(schedule, "CRON_TZ=") {
-		schedule = "CRON_TZ=" + job.Timezone + " " + schedule
-	}
-
-	_, err := s.Cron.AddJob(schedule, job)
+	_, err := s.Cron.AddJob(job.cronSpec(), job)
 	if err != nil {
 		return err
 	}

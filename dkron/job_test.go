@@ -547,3 +547,17 @@ func Test_scheduleHashWithoutSeconds(t *testing.T) {
 		assert.NoError(t, err)
 	}
 }
+
+func TestJobGetNextUsesTimezone(t *testing.T) {
+	jakarta, err := time.LoadLocation("Asia/Jakarta")
+	require.NoError(t, err)
+	for schedule, zone := range map[string]*time.Location{
+		"0 2 * * *":             jakarta,
+		"0 0 2 * * *":           jakarta,
+		"CRON_TZ=UTC 0 2 * * *": time.UTC,
+	} {
+		next, err := (&Job{Name: "a", Schedule: schedule, Timezone: "Asia/Jakarta"}).GetNext()
+		require.NoError(t, err)
+		assert.Equal(t, "02:00:00", next.In(zone).Format("15:04:05"), schedule)
+	}
+}

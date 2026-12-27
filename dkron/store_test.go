@@ -519,3 +519,19 @@ func deleteJob(t *testing.T, s *Store, name string) {
 	_, err := s.DeleteJob(context.Background(), name)
 	require.NoError(t, err)
 }
+
+func TestStoreNextFollowsTimezone(t *testing.T) {
+	s, err := NewStore(getTestLogger(), otel.Tracer("test"))
+	require.NoError(t, err)
+	defer s.Shutdown()
+	jakarta, err := time.LoadLocation("Asia/Jakarta")
+	require.NoError(t, err)
+
+	for timezone, location := range map[string]*time.Location{"UTC": time.UTC, "Asia/Jakarta": jakarta} {
+		job := &Job{Name: "tz", Schedule: "0 2 * * *", Timezone: timezone, Executor: "shell"}
+		require.NoError(t, s.SetJob(context.Background(), job, true))
+		saved, err := s.GetJob(context.Background(), "tz", nil)
+		require.NoError(t, err)
+		assert.Equal(t, 2, saved.Next.In(location).Hour(), timezone)
+	}
+}

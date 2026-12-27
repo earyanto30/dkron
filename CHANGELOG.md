@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Organize jobs in folders
 - Accept cron expressions without the seconds field
 - Add credentials: encrypted secrets that jobs use by their name
+- Show the next run of a job in its timezone. It already ran at the right time
+- Duplicate a job in the web UI, and warn when the name of a new job is already used
 - Choose how many executions of each job are kept, and for how many days
 - Use a .env file as a credential, with all its variables, in the env_file setting of jobs
 - Upload and download the script and requirements of Python jobs in the web UI

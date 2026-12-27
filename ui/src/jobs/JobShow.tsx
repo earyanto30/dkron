@@ -17,6 +17,7 @@ import {
 } from "react-admin";
 import ToggleButton from "./ToggleButton";
 import RunButton from "./RunButton";
+import { DuplicateButton } from "./DuplicateButton";
 import ZeroDateField from "./ZeroDateField";
 import { JsonCodeField } from "./JsonCodeField";
 import JobIcon from "@mui/icons-material/Update";
@@ -226,6 +227,7 @@ const JobHeader = () => {
           {canUseJob(record, "run") && <RunButton />}
           {canUseJob(record, "manage") && <ToggleButton />}
           <EditButton />
+          <DuplicateButton />
           <DeleteButton mutationMode="pessimistic" />
         </Box>
       </Box>

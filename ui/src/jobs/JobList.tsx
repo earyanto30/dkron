@@ -17,6 +17,7 @@ import { Fragment } from 'react';
 import { Typography } from '@mui/material';
 import BulkRunButton from "./BulkRunButton";
 import BulkToggleButton from "./BulkToggleButton";
+import { DuplicateButton } from "./DuplicateButton";
 import StatusField from "./StatusField";
 import EnabledField from "./EnabledField";
 import { styled } from '@mui/material/styles';
@@ -210,6 +211,7 @@ const JobList = (props: any) => {
                     <StatusField label="Status" />
                     <NextRunField source="next" label="Next run" />
                     <EditButton/>
+                    <DuplicateButton />
                 </StyledDatagrid>
             </List>
         </PageContainer>
