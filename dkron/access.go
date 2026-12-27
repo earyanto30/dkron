@@ -31,6 +31,12 @@ var (
 	ErrTeamNotFound = errors.New("team not found")
 	// ErrTeamInUse is returned when deleting a team that jobs still refer to.
 	ErrTeamInUse = errors.New("the team is used by jobs, change them first")
+	// ErrFolderNotFound is returned when a folder wasn't created.
+	ErrFolderNotFound = errors.New("folder not found")
+	// ErrFolderExists is returned when creating a folder that was already created.
+	ErrFolderExists = errors.New("this folder already exists")
+	// ErrFolderInUse is returned when deleting a folder that isn't empty.
+	ErrFolderInUse = errors.New("the folder has jobs or subfolders")
 
 	// accessLevels are the levels of access to a job, each one includes the lower ones.
 	accessLevels = map[string]int{"view": levelView, "run": levelRun, "manage": levelManage}
@@ -96,6 +102,18 @@ func (a *jobAccess) level(job *Job) int {
 }
 
 // adminOnly tells if just admins can write the job, because it can take control of a node.
+func (a *jobAccess) canCreateJobs() bool {
+	if a == nil || a.admin {
+		return true
+	}
+	for _, level := range a.teams {
+		if accessLevels[level] == levelManage {
+			return true
+		}
+	}
+	return false
+}
+
 func (a *jobAccess) adminOnly(job *Job) bool {
 	return slices.Contains(a.adminExecutors, job.Executor) || job.Processors["files"]["log_dir"] != ""
 }

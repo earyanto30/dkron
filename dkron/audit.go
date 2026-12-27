@@ -30,6 +30,8 @@ var auditActions = map[string]string{
 	"POST /v1/teams":                    "team.create",
 	"PUT /v1/teams/:team":               "team.update",
 	"DELETE /v1/teams/:team":            "team.delete",
+	"POST /v1/folders":                  "folder.create",
+	"DELETE /v1/folders/*path":          "folder.delete",
 	"POST /v1/me/password":              "account.password",
 	"POST /v1/me/logout-all":            "account.logout_all",
 	"PUT /v1/notifications":             "notifications.update",

@@ -795,7 +795,7 @@ paths:
       tags:
         - jobs
       description: |
-        Folders with jobs the current user can see. The empty path has the jobs without a folder.
+        Created folders, and folders with jobs the current user can see. The empty path has the jobs without a folder.
       operationId: getFolders
       responses:
         "200":
@@ -804,6 +804,45 @@ paths:
             application/json:
               schema:
                 {type: array, items: {type: object, properties: {path: {type: string}, jobs: {type: integer, description: Jobs in the folder without its subfolders}}}}
+    post:
+      tags:
+        - jobs
+      description: |
+        Create a folder. Requires the manage level in a team.
+      operationId: createFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [path], properties: {path: {type: string, example: finance/reports}}}
+      responses:
+        "201":
+          description: Successful response
+        "400":
+          description: Invalid path
+        "409":
+          description: Folder already exists
+  /folders/{path}:
+    delete:
+      tags:
+        - jobs
+      description: |
+        Delete a created folder without jobs or subfolders. Requires the manage level in a team.
+      operationId: deleteFolder
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: Path of the folder, it can include slashes
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+        "404":
+          description: Folder not found
+        "409":
+          description: The folder has jobs or subfolders
   /access-options:
     get:
       tags:

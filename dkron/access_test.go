@@ -307,3 +307,36 @@ func TestAccessFolders(t *testing.T) {
 	c.want(201, alice, "PUT", "/v1/jobs/a", `{"name":"a","schedule":"@manually","executor":"http","folder":"finance","team":"x"}`)
 	assert.Equal(t, []string{"a", "b", "c"}, list(alice, "finance"))
 }
+
+func TestAccessCreateFolders(t *testing.T) {
+	c := setupAuthTest(t)
+	admin := c.mustLogin("admin", testAdminPassword)
+	alice := c.createUser(admin, "alice")
+	bob := c.createUser(admin, "bob")
+	c.want(201, admin, "POST", "/v1/teams", `{"name":"x","members":[{"username":"alice","level":"manage"},{"username":"bob","level":"run"}]}`)
+
+	assert.JSONEq(t, `{"path":"finance/Monthly reports","jobs":0}`, c.want(201, alice, "POST", "/v1/folders", `{"path":" /finance/Monthly reports/ "}`))
+	c.want(201, alice, "POST", "/v1/folders", `{"path":"finance"}`)
+	c.want(409, admin, "POST", "/v1/folders", `{"path":"finance"}`)
+	c.want(403, bob, "POST", "/v1/folders", `{"path":"other"}`)
+	for _, body := range []string{`{`, `{}`, `{"path":"/"}`, `{"path":"a//b"}`} {
+		c.want(400, admin, "POST", "/v1/folders", body)
+	}
+	// Everyone sees the created folders
+	assert.JSONEq(t, `[{"path":"finance","jobs":0},{"path":"finance/Monthly reports","jobs":0}]`, c.want(200, bob, "GET", "/v1/folders", ""))
+
+	// Only empty folders can be deleted, even if the user can't see what they have
+	c.want(201, admin, "POST", "/v1/jobs", `{"name":"hidden","schedule":"@manually","executor":"http","folder":"finance/Monthly reports"}`)
+	c.want(403, bob, "DELETE", "/v1/folders/finance", "")
+	c.want(409, alice, "DELETE", "/v1/folders/finance", "")
+	c.want(409, alice, "DELETE", "/v1/folders/finance/Monthly%20reports", "")
+	c.want(200, admin, "DELETE", "/v1/jobs/hidden", "")
+	c.want(409, alice, "DELETE", "/v1/folders/finance", "")
+	c.want(200, alice, "DELETE", "/v1/folders/finance%2FMonthly%20reports", "")
+	c.want(200, alice, "DELETE", "/v1/folders/finance", "")
+	c.want(404, alice, "DELETE", "/v1/folders/finance", "")
+	assert.JSONEq(t, `[]`, c.want(200, admin, "GET", "/v1/folders", ""))
+	audit := c.want(200, admin, "GET", "/v1/audit", "")
+	assert.Contains(t, audit, `"folder.create"`)
+	assert.Contains(t, audit, `"finance/Monthly reports"`)
+}

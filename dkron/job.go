@@ -62,6 +62,18 @@ var (
 
 const maxFolderLength = 200
 
+// cleanFolder removes what users can add around the path of a folder.
+func cleanFolder(path string) string {
+	return strings.Trim(strings.TrimSpace(path), "/")
+}
+
+func validateFolder(path string) error {
+	if len(path) > maxFolderLength || !validFolder.MatchString(path) {
+		return fmt.Errorf("invalid folder %q, use letters, numbers, spaces, '_', '.' or '-', and '/' between folders", path)
+	}
+	return nil
+}
+
 var validFolder = regexp.MustCompile(`^[\p{L}\p{N}_.-]+([ /][\p{L}\p{N}_.-]+)*$`)
 
 // Job describes a scheduled Job.
@@ -510,8 +522,10 @@ func (j *Job) Validate() error {
 		return fmt.Errorf("name contains illegal character '%s'", chr)
 	}
 
-	if j.Folder != "" && (len(j.Folder) > maxFolderLength || !validFolder.MatchString(j.Folder)) {
-		return fmt.Errorf("invalid folder %q, use letters, numbers, spaces, '_', '.' or '-', and '/' between folders", j.Folder)
+	if j.Folder != "" {
+		if err := validateFolder(j.Folder); err != nil {
+			return err
+		}
 	}
 
 	if j.ParentJob == j.Name {

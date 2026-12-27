@@ -43,6 +43,11 @@ type Storage interface {
 	DeleteTeam(ctx context.Context, name string) error
 	GetTeam(ctx context.Context, name string) (*typesv1.Team, error)
 	GetTeams(ctx context.Context) ([]*typesv1.Team, error)
+	CreateFolder(ctx context.Context, path string) error
+	// DeleteFolder fails if the folder has jobs or subfolders.
+	DeleteFolder(ctx context.Context, path string) error
+	// GetFolders returns the created folders. Jobs can also be in others.
+	GetFolders(ctx context.Context) ([]string, error)
 	// AddAuditEvent stores an event, dropping the oldest ones. The id must grow.
 	AddAuditEvent(ctx context.Context, id uint64, event *typesv1.AuditEvent) error
 	// GetAuditEvents returns the events, newest first.

@@ -184,6 +184,9 @@ func TestAuthRoles(t *testing.T) {
 		tokens[role] = c.mustLogin(role, "some-password")
 	}
 
+	// Changing folders needs a team
+	code, _ := c.do(admin, "POST", "/v1/teams", `{"name":"x","members":[{"username":"user","level":"manage"}]}`)
+	require.Equal(t, http.StatusCreated, code)
 	minRole := map[string]string{
 		"GET /":             "",
 		"GET /health":       "",
@@ -200,6 +203,8 @@ func TestAuthRoles(t *testing.T) {
 		"GET /v1/stats":                "user",
 		"GET /v1/jobs":                 "user",
 		"GET /v1/folders":              "user",
+		"POST /v1/folders":             "user",
+		"DELETE /v1/folders/*path":     "user",
 		"GET /v1/jobs/:job":            "user",
 		"GET /v1/jobs/:job/executions": "user",
 		"GET /v1/jobs/:job/executions/:execution": "user",

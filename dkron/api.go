@@ -196,6 +196,8 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 	// Place fallback routes last
 	v1.GET("/jobs", h.jobsHandler)
 	v1.GET("/folders", h.foldersHandler)
+	v1.POST("/folders", h.folderCreateHandler)
+	v1.DELETE("/folders/*path", h.folderDeleteHandler)
 
 	jobs := v1.Group("/jobs")
 	jobs.DELETE("/:job", h.jobDeleteHandler)
@@ -313,8 +315,8 @@ type apiFolder struct {
 	Jobs int `json:"jobs"`
 }
 
-// foldersHandler returns the folders that have jobs the user can see. An empty path has
-// the jobs without a folder.
+// foldersHandler returns the created folders, and the ones with jobs the user can see. An
+// empty path has the jobs without a folder.
 func (h *HTTPTransport) foldersHandler(c *gin.Context) {
 	jobs, err := h.agent.Store.GetJobs(c.Request.Context(), nil)
 	if err != nil {
@@ -322,8 +324,17 @@ func (h *HTTPTransport) foldersHandler(c *gin.Context) {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
+	created, err := h.agent.Store.GetFolders(c.Request.Context())
+	if err != nil {
+		h.logger.WithError(err).Error("api: Unable to get folders, store not reachable.")
+		c.AbortWithStatus(http.StatusInternalServerError)
+		return
+	}
 	access := requestAccess(c)
 	count := map[string]int{}
+	for _, path := range created {
+		count[path] = 0
+	}
 	for _, job := range jobs {
 		if access.level(job) > 0 {
 			count[job.Folder]++
@@ -334,6 +345,52 @@ func (h *HTTPTransport) foldersHandler(c *gin.Context) {
 		folders = append(folders, apiFolder{Path: path, Jobs: count[path]})
 	}
 	renderJSON(c, http.StatusOK, folders)
+}
+
+// canChangeFolders stops the request of users that can't create jobs.
+func canChangeFolders(c *gin.Context) bool {
+	if requestAccess(c).canCreateJobs() {
+		return true
+	}
+	c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "only users who can manage the jobs of a team can change folders"})
+	return false
+}
+
+func (h *HTTPTransport) folderCreateHandler(c *gin.Context) {
+	if !canChangeFolders(c) {
+		return
+	}
+	var req struct {
+		Path string `json:"path"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "unable to parse payload"})
+		return
+	}
+	path := cleanFolder(req.Path)
+	if err := validateFolder(path); err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	c.Set("audit_target", path)
+	if err := h.agent.GRPCClient.CreateFolder(path); err != nil {
+		h.renderUserError(c, err)
+		return
+	}
+	renderJSON(c, http.StatusCreated, apiFolder{Path: path})
+}
+
+func (h *HTTPTransport) folderDeleteHandler(c *gin.Context) {
+	if !canChangeFolders(c) {
+		return
+	}
+	path := cleanFolder(c.Param("path"))
+	c.Set("audit_target", path)
+	if err := h.agent.GRPCClient.DeleteFolder(path); err != nil {
+		h.renderUserError(c, err)
+		return
+	}
+	renderJSON(c, http.StatusOK, apiFolder{Path: path})
 }
 
 func (h *HTTPTransport) jobGetHandler(c *gin.Context) {
@@ -389,7 +446,7 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 		return
 	}
 	job.ID = job.Name
-	job.Folder = strings.Trim(strings.TrimSpace(job.Folder), "/")
+	job.Folder = cleanFolder(job.Folder)
 
 	// Validate job
 	if err := job.Validate(); err != nil {

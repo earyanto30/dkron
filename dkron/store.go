@@ -32,6 +32,7 @@ const (
 	usersPrefix      = "users"
 	teamsPrefix      = "teams"
 	auditPrefix      = "audit"
+	foldersPrefix    = "folders"
 
 	notificationSettingsKey = "settings:notifications"
 	securitySettingsKey     = "settings:security"
@@ -1465,4 +1466,73 @@ func (s *Store) GetAuditEvents(ctx context.Context) ([]StoredAuditEvent, error) 
 		})
 	})
 	return events, errors.Join(err, decodeErr)
+}
+
+// CreateFolder creates a folder, so it exists without jobs.
+func (s *Store) CreateFolder(ctx context.Context, path string) error {
+	_, span := s.tracer.Start(ctx, "buntdb.create.folder")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		_, replaced, err := tx.Set(foldersPrefix+":"+path, path, nil)
+		if err == nil && replaced {
+			return ErrFolderExists
+		}
+		return err
+	})
+}
+
+// DeleteFolder deletes a folder, unless it has jobs or subfolders.
+func (s *Store) DeleteFolder(ctx context.Context, path string) error {
+	_, span := s.tracer.Start(ctx, "buntdb.delete.folder")
+	defer span.End()
+
+	return s.db.Update(func(tx *buntdb.Tx) error {
+		if _, err := tx.Delete(foldersPrefix + ":" + path); err == buntdb.ErrNotFound {
+			return ErrFolderNotFound
+		} else if err != nil {
+			return err
+		}
+		used := false
+		err := tx.AscendKeys(jobsPrefix+":*", func(_, item string) bool {
+			// Jobs that are not JSON are from versions without folders
+			job := &dkronpb.Job{}
+			used = json.Unmarshal([]byte(item), job) == nil && inFolder(job.Folder, path)
+			return !used
+		})
+		if err != nil {
+			return err
+		}
+		folders, err := getFoldersTx(tx)
+		if err != nil {
+			return err
+		}
+		// An error also undoes the deletion
+		if used || slices.ContainsFunc(folders, func(f string) bool { return inFolder(f, path) }) {
+			return ErrFolderInUse
+		}
+		return nil
+	})
+}
+
+func getFoldersTx(tx *buntdb.Tx) ([]string, error) {
+	var folders []string
+	err := tx.AscendKeys(foldersPrefix+":*", func(_, path string) bool {
+		folders = append(folders, path)
+		return true
+	})
+	return folders, err
+}
+
+// GetFolders returns the created folders. Jobs can also be in others.
+func (s *Store) GetFolders(ctx context.Context) ([]string, error) {
+	_, span := s.tracer.Start(ctx, "buntdb.get.folders")
+	defer span.End()
+
+	var folders []string
+	err := s.db.View(func(tx *buntdb.Tx) (err error) {
+		folders, err = getFoldersTx(tx)
+		return err
+	})
+	return folders, err
 }

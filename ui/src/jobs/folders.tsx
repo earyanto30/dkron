@@ -1,7 +1,6 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Button as RaButton,
-    ValidationError,
     useInput,
     useListContext,
     useNotify,
@@ -15,24 +14,29 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    IconButton,
     List,
     ListItemButton,
     ListItemIcon,
     ListItemText,
     TextField,
+    Tooltip,
     Typography,
 } from '@mui/material';
+import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
+import DeleteIcon from '@mui/icons-material/Delete';
 import FolderIcon from '@mui/icons-material/Folder';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import FolderOffIcon from '@mui/icons-material/FolderOff';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
 import WorkspacesIcon from '@mui/icons-material/AllInbox';
+import { managedTeams, useAccess } from '../access';
 import { apiUrl, httpClient } from '../dataProvider';
 
 const validFolder = new RegExp('^[\\p{L}\\p{N}_.-]+([ /][\\p{L}\\p{N}_.-]+)*$', 'u');
 
 // Same rules as the API, which ignores slashes and spaces around the path
-export const folderError = (folder = '') => {
+const folderError = (folder = '') => {
     const path = folder.trim().replace(/^\/+|\/+$/g, '');
     return !path || validFolder.test(path)
         ? undefined
@@ -77,16 +81,32 @@ const isInside = (path: string, folder: string) => path === folder || path.start
 
 export const FolderTree = () => {
     const { data, filterValues, setFilters, displayedFilters } = useListContext();
-    const folders = useFolders(data);
+    const notify = useNotify();
+    const canChange = useCanChangeFolders();
+    const [version, setVersion] = useState(0);
+    const folders = useFolders(`${version} ${data?.map(({ id, folder }: any) => `${id}:${folder}`)}`);
     const tree = buildTree(folders);
     const selected: string = filterValues.folder ?? '';
-    if (!tree.length && !selected) return null;
+    if (!tree.length && !selected && !canChange) return null;
 
     const all = folders.reduce((sum, { jobs }) => sum + jobs, 0);
     const unfiled = folders.find(({ path }) => !path)?.jobs ?? 0;
     const select = (folder: string) => {
         const { folder: _, ...filters } = filterValues;
         setFilters(folder ? { ...filters, folder } : filters, displayedFilters);
+    };
+    const isEmpty = tree.some(({ path, jobs }) => path === selected && !jobs)
+        && !tree.some(({ path }) => path.startsWith(`${selected}/`));
+    const remove = () => {
+        const url = `${apiUrl}/folders/${selected.split('/').map(encodeURIComponent).join('/')}`;
+        httpClient(url, { method: 'DELETE' }).then(
+            () => {
+                notify('Folder deleted', { type: 'success' });
+                select('');
+                setVersion(version + 1);
+            },
+            e => notify(e.message, { type: 'error' })
+        );
     };
     const item = (path: string, label: string, jobs: number, Icon: typeof FolderIcon, depth = 0) => (
         <ListItemButton
@@ -137,32 +157,128 @@ export const FolderTree = () => {
                     })}
                 {unfiled > 0 && item('/', 'No folder', unfiled, FolderOffIcon)}
             </List>
+            {canChange && (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                    <CreateFolderButton
+                        parent={selected === '/' ? '' : selected}
+                        onCreated={path => {
+                            setVersion(version + 1);
+                            select(path);
+                        }}
+                    />
+                    {isEmpty && (
+                        <Button size="small" color="error" startIcon={<DeleteIcon />} onClick={remove}>Delete</Button>
+                    )}
+                </Box>
+            )}
         </Box>
     );
 };
 
-const FolderField = ({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: ReactNode }) => (
-    <Autocomplete
-        freeSolo
-        options={buildTree(useFolders()).map(({ path }) => path)}
-        inputValue={value}
-        onInputChange={(_, folder, reason) => {
-            if (reason !== 'reset' || folder) onChange(folder);
-        }}
-        renderInput={params => (
-            <TextField
-                {...params}
-                label="Folder"
-                error={Boolean(error)}
-                helperText={error || 'Use / for subfolders, like finance/reports. Leave empty for no folder.'}
+const useCanChangeFolders = () => {
+    const access = useAccess();
+    return !window.DKRON_ACL_ENABLED
+        || Boolean(access && (access.me.role === 'admin' || managedTeams(access.me).length));
+};
+
+const CreateFolderButton = ({ parent = '', onCreated, compact }: {
+    parent?: string;
+    onCreated: (path: string) => void;
+    compact?: boolean;
+}) => {
+    const notify = useNotify();
+    const canCreate = useCanChangeFolders();
+    const [open, setOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [path, setPath] = useState('');
+    if (!canCreate) return null;
+
+    const show = () => {
+        setPath(parent ? `${parent}/` : '');
+        setOpen(true);
+    };
+    const invalid = folderError(path);
+    const disabled = saving || Boolean(invalid) || !path.replace(/[/\s]/g, '');
+    const create = () => {
+        setSaving(true);
+        httpClient(`${apiUrl}/folders`, { method: 'POST', body: JSON.stringify({ path }) }).then(
+            ({ json }) => {
+                notify('Folder created', { type: 'success' });
+                setOpen(false);
+                onCreated(json.path);
+            },
+            e => notify(e.message, { type: 'error' })
+        ).finally(() => setSaving(false));
+    };
+    return (
+        <>
+            {compact ? (
+                <Tooltip title="New folder">
+                    <IconButton aria-label="New folder" onClick={show} sx={{ mt: 1 /* the margin of the field */ }}><CreateNewFolderIcon /></IconButton>
+                </Tooltip>
+            ) : (
+                <Button size="small" startIcon={<CreateNewFolderIcon />} onClick={show}>New folder</Button>
+            )}
+            <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
+                <DialogTitle>New folder</DialogTitle>
+                <DialogContent>
+                    <TextField
+                        autoFocus
+                        fullWidth
+                        label="Folder name"
+                        value={path}
+                        onChange={event => setPath(event.target.value)}
+                        onKeyDown={event => {
+                            if (event.key !== 'Enter') return;
+                            event.preventDefault();
+                            if (!disabled) create();
+                        }}
+                        error={Boolean(invalid)}
+                        helperText={invalid || 'Use / for subfolders, like finance/reports.'}
+                        sx={{ mt: 1 }}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpen(false)}>Cancel</Button>
+                    <Button variant="contained" onClick={create} disabled={disabled}>Create</Button>
+                </DialogActions>
+            </Dialog>
+        </>
+    );
+};
+
+const FolderField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+    const [version, setVersion] = useState(0);
+    const options = buildTree(useFolders(version)).map(({ path }) => path);
+    // While they load, or if the user can't see the other jobs of the folder
+    if (value && !options.includes(value)) options.unshift(value);
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+            <Autocomplete
+                fullWidth
+                options={options}
+                value={value || null}
+                onChange={(_, folder) => onChange(folder ?? '')}
+                noOptionsText="No folders yet"
+                renderInput={params => (
+                    <TextField {...params} label="Folder" helperText="Leave empty for no folder." />
+                )}
             />
-        )}
-    />
-);
+            <CreateFolderButton
+                compact
+                parent={value}
+                onCreated={path => {
+                    setVersion(version + 1);
+                    onChange(path);
+                }}
+            />
+        </Box>
+    );
+};
 
 export const FolderInput = () => {
-    const { field, fieldState: { error } } = useInput({ source: 'folder', defaultValue: '' });
-    return <FolderField value={field.value ?? ''} onChange={field.onChange} error={error?.message && <ValidationError error={error.message} />} />;
+    const { field } = useInput({ source: 'folder', defaultValue: '' });
+    return <FolderField value={field.value ?? ''} onChange={field.onChange} />;
 };
 
 export const BulkMoveButton = () => {
@@ -204,11 +320,11 @@ export const BulkMoveButton = () => {
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
                 <DialogTitle>Move {selectedIds.length === 1 ? '1 job' : `${selectedIds.length} jobs`}</DialogTitle>
                 <DialogContent>
-                    <Box sx={{ pt: 1 }}><FolderField value={folder} onChange={setFolder} error={folderError(folder)} /></Box>
+                    <Box sx={{ pt: 1 }}><FolderField value={folder} onChange={setFolder} /></Box>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setOpen(false)}>Cancel</Button>
-                    <Button variant="contained" onClick={move} disabled={saving || Boolean(folderError(folder))}>Move</Button>
+                    <Button variant="contained" onClick={move} disabled={saving}>Move</Button>
                 </DialogActions>
             </Dialog>
         </>

@@ -39,6 +39,10 @@ const (
 	AddAuditEventType
 	// SetSecuritySettingsType is the command used to store the security settings.
 	SetSecuritySettingsType
+	// CreateFolderType is the command used to create a folder.
+	CreateFolderType
+	// DeleteFolderType is the command used to delete a folder.
+	DeleteFolderType
 )
 
 // LogApplier is the definition of a function that can apply a Raft log
@@ -95,6 +99,10 @@ func (d *dkronFSM) Apply(l *raft.Log) interface{} {
 		return d.applySetTeam(ctx, buf[1:])
 	case DeleteTeamType:
 		return d.applyDeleteTeam(ctx, buf[1:])
+	case CreateFolderType:
+		return d.applyCreateFolder(ctx, buf[1:])
+	case DeleteFolderType:
+		return d.applyDeleteFolder(ctx, buf[1:])
 	case AddAuditEventType:
 		return d.applyAddAuditEvent(ctx, buf[1:], l.Index)
 	case SetSecuritySettingsType:
@@ -232,6 +240,22 @@ func (d *dkronFSM) applySetSecuritySettings(ctx context.Context, buf []byte) int
 		return err
 	}
 	return d.store.SetSecuritySettings(ctx, &settings)
+}
+
+func (d *dkronFSM) applyCreateFolder(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.CreateFolderRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.CreateFolder(ctx, req.GetPath())
+}
+
+func (d *dkronFSM) applyDeleteFolder(ctx context.Context, buf []byte) interface{} {
+	var req dkronpb.DeleteFolderRequest
+	if err := proto.Unmarshal(buf, &req); err != nil {
+		return err
+	}
+	return d.store.DeleteFolder(ctx, req.GetPath())
 }
 
 // Snapshot returns a snapshot of the key-value store. We wrap

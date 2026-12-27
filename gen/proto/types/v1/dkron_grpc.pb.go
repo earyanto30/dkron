@@ -39,6 +39,8 @@ const (
 	Dkron_SetNotificationSettings_FullMethodName = "/types.v1.Dkron/SetNotificationSettings"
 	Dkron_SetTeam_FullMethodName                 = "/types.v1.Dkron/SetTeam"
 	Dkron_DeleteTeam_FullMethodName              = "/types.v1.Dkron/DeleteTeam"
+	Dkron_CreateFolder_FullMethodName            = "/types.v1.Dkron/CreateFolder"
+	Dkron_DeleteFolder_FullMethodName            = "/types.v1.Dkron/DeleteFolder"
 	Dkron_AddAuditEvent_FullMethodName           = "/types.v1.Dkron/AddAuditEvent"
 	Dkron_SetSecuritySettings_FullMethodName     = "/types.v1.Dkron/SetSecuritySettings"
 )
@@ -79,6 +81,10 @@ type DkronClient interface {
 	SetTeam(ctx context.Context, in *SetTeamRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	DeleteTeam(ctx context.Context, in *DeleteTeamRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	CreateFolder(ctx context.Context, in *CreateFolderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteFolder(ctx context.Context, in *DeleteFolderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	AddAuditEvent(ctx context.Context, in *AuditEvent, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -265,6 +271,26 @@ func (c *dkronClient) DeleteTeam(ctx context.Context, in *DeleteTeamRequest, opt
 	return out, nil
 }
 
+func (c *dkronClient) CreateFolder(ctx context.Context, in *CreateFolderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_CreateFolder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) DeleteFolder(ctx context.Context, in *DeleteFolderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Dkron_DeleteFolder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *dkronClient) AddAuditEvent(ctx context.Context, in *AuditEvent, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -321,6 +347,10 @@ type DkronServer interface {
 	SetTeam(context.Context, *SetTeamRequest) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	DeleteTeam(context.Context, *DeleteTeamRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	CreateFolder(context.Context, *CreateFolderRequest) (*emptypb.Empty, error)
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	DeleteFolder(context.Context, *DeleteFolderRequest) (*emptypb.Empty, error)
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	AddAuditEvent(context.Context, *AuditEvent) (*emptypb.Empty, error)
@@ -387,6 +417,12 @@ func (UnimplementedDkronServer) SetTeam(context.Context, *SetTeamRequest) (*empt
 }
 func (UnimplementedDkronServer) DeleteTeam(context.Context, *DeleteTeamRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteTeam not implemented")
+}
+func (UnimplementedDkronServer) CreateFolder(context.Context, *CreateFolderRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateFolder not implemented")
+}
+func (UnimplementedDkronServer) DeleteFolder(context.Context, *DeleteFolderRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteFolder not implemented")
 }
 func (UnimplementedDkronServer) AddAuditEvent(context.Context, *AuditEvent) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddAuditEvent not implemented")
@@ -721,6 +757,42 @@ func _Dkron_DeleteTeam_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Dkron_CreateFolder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateFolderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).CreateFolder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_CreateFolder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).CreateFolder(ctx, req.(*CreateFolderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_DeleteFolder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteFolderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).DeleteFolder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_DeleteFolder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).DeleteFolder(ctx, req.(*DeleteFolderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Dkron_AddAuditEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AuditEvent)
 	if err := dec(in); err != nil {
@@ -831,6 +903,14 @@ var Dkron_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteTeam",
 			Handler:    _Dkron_DeleteTeam_Handler,
+		},
+		{
+			MethodName: "CreateFolder",
+			Handler:    _Dkron_CreateFolder_Handler,
+		},
+		{
+			MethodName: "DeleteFolder",
+			Handler:    _Dkron_DeleteFolder_Handler,
 		},
 		{
 			MethodName: "AddAuditEvent",

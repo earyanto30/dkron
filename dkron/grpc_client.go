@@ -41,6 +41,8 @@ type DkronGRPCClient interface {
 	SetNotificationSettings(settings *typesv1.NotificationSettings) error
 	SetTeam(req *typesv1.SetTeamRequest) error
 	DeleteTeam(name string) error
+	CreateFolder(path string) error
+	DeleteFolder(path string) error
 	AddAuditEvent(event *typesv1.AuditEvent) error
 	SetSecuritySettings(settings *typesv1.SecuritySettings) error
 }
@@ -759,6 +761,22 @@ func (grpcc *GRPCClient) AddAuditEvent(event *typesv1.AuditEvent) error {
 func (grpcc *GRPCClient) SetSecuritySettings(settings *typesv1.SecuritySettings) error {
 	return grpcc.callLeader("SetSecuritySettings", func(ctx context.Context, d typesv1.DkronClient) error {
 		_, err := d.SetSecuritySettings(ctx, settings)
+		return err
+	})
+}
+
+// CreateFolder calls the leader to create the folder
+func (grpcc *GRPCClient) CreateFolder(path string) error {
+	return grpcc.callLeader("CreateFolder", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.CreateFolder(ctx, &typesv1.CreateFolderRequest{Path: path})
+		return err
+	})
+}
+
+// DeleteFolder calls the leader to delete the folder
+func (grpcc *GRPCClient) DeleteFolder(path string) error {
+	return grpcc.callLeader("DeleteFolder", func(ctx context.Context, d typesv1.DkronClient) error {
+		_, err := d.DeleteFolder(ctx, &typesv1.DeleteFolderRequest{Path: path})
 		return err
 	})
 }

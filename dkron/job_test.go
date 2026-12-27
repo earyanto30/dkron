@@ -524,3 +524,5 @@ func (m *gRPCClientMock) SetTeam(req *proto.SetTeamRequest) error               
 func (m *gRPCClientMock) DeleteTeam(name string) error                               { return nil }
 func (m *gRPCClientMock) AddAuditEvent(event *proto.AuditEvent) error                { return nil }
 func (m *gRPCClientMock) SetSecuritySettings(settings *proto.SecuritySettings) error { return nil }
+func (m *gRPCClientMock) CreateFolder(path string) error                             { return nil }
+func (m *gRPCClientMock) DeleteFolder(path string) error                             { return nil }

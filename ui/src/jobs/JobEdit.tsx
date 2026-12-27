@@ -49,7 +49,7 @@ import { ProcessorsInput } from './ProcessorsInput';
 import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput';
 import { pagePadding } from '../layout/Page';
 import { AccessInput } from './AccessInput';
-import { FolderInput, folderError } from './folders';
+import { FolderInput } from './folders';
 import { canUseJob, executorChoices, useAccess } from '../access';
 
 const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = {
@@ -370,8 +370,6 @@ const validateJob = (values: Record<string, any>) => {
     const errors: Record<string, string> = {};
     if (!values.name) errors.name = 'Job name is required.';
     else if (!isValidSlug(values.name)) errors.name = 'Use lowercase letters, numbers, underscores or dashes.';
-    const invalidFolder = folderError(values.folder);
-    if (invalidFolder) errors.folder = invalidFolder;
     if (!values.executor) errors.executor = 'Executor is required.';
     if (!values.schedule && !values.parent_job) errors.schedule = 'A schedule or parent job is required.';
     if (values.parent_job && values.parent_job === values.name) errors.parent_job = 'A job cannot depend on itself.';

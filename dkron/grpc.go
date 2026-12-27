@@ -555,3 +555,23 @@ func (grpcs *GRPCServer) SetSecuritySettings(ctx context.Context, settings *type
 	}
 	return new(emptypb.Empty), nil
 }
+
+// CreateFolder creates a folder in the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) CreateFolder(ctx context.Context, req *typesv1.CreateFolderRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "create_folder"}, time.Now())
+	if err := grpcs.agent.applyCommand(CreateFolderType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}
+
+// DeleteFolder deletes a folder from the cluster.
+// This only works on the leader
+func (grpcs *GRPCServer) DeleteFolder(ctx context.Context, req *typesv1.DeleteFolderRequest) (*emptypb.Empty, error) {
+	defer metrics.MeasureSince([]string{"grpc", "delete_folder"}, time.Now())
+	if err := grpcs.agent.applyCommand(DeleteFolderType, req); err != nil {
+		return nil, userStatusError(err)
+	}
+	return new(emptypb.Empty), nil
+}

@@ -188,6 +188,14 @@ message DeleteTeamRequest {
   string name = 1;
 }
 
+message CreateFolderRequest {
+  string path = 1;
+}
+
+message DeleteFolderRequest {
+  string path = 1;
+}
+
 message SecuritySettings {
   uint32 session_hours = 1;
   // max_login_failures blocks an address after these wrong passwords of a user.
@@ -260,6 +268,10 @@ service Dkron {
   rpc SetTeam(SetTeamRequest) returns (google.protobuf.Empty);
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc DeleteTeam(DeleteTeamRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc CreateFolder(CreateFolderRequest) returns (google.protobuf.Empty);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc DeleteFolder(DeleteFolderRequest) returns (google.protobuf.Empty);
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc AddAuditEvent(AuditEvent) returns (google.protobuf.Empty);
