@@ -23,6 +23,7 @@ import { styled } from '@mui/material/styles';
 import UpdateIcon from '@mui/icons-material/Update';
 import { PageContainer, PageHeader } from '../layout/Page';
 import { canUseJob } from '../access';
+import { BulkMoveButton, FolderTree } from './folders';
 
 const JobFilter = (props: any) => (
     <Filter {...props}>
@@ -47,6 +48,7 @@ const JobBulkActionButtons = () => (
     <Fragment>
         <BulkRunButton />
         <BulkToggleButton />
+        <BulkMoveButton />
         <BulkDeleteButton mutationMode="pessimistic" />
     </Fragment>
 );
@@ -139,8 +141,10 @@ const JobList = (props: any) => {
             <List
                 {...props}
                 filters={<JobFilter />}
+                aside={<FolderTree />}
                 pagination={<JobPagination />}
                 sx={{
+                    flexDirection: { xs: 'column', md: 'row' },
                     '& .RaList-main': {
                         boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
                         borderRadius: 3,
@@ -187,6 +191,7 @@ const JobList = (props: any) => {
                     isRowSelectable={record => canUseJob(record, 'manage')}>
                     <TextField source="id" cellClassName={classes.idCell} headerClassName={classes.idCell} />
                     <TextField source="displayname" label="Display name" cellClassName={classes.displayNameCell} headerClassName={classes.displayNameCell} />
+                    <TextField source="folder" sortable={false} emptyText="-" />
                     {window.DKRON_ACL_ENABLED && <TextField source="team" sortable={false} emptyText="-" />}
                     <TextField source="timezone" sortable={false}
                         cellClassName={classes.hiddenOnSmallScreens}

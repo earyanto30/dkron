@@ -57,7 +57,7 @@ Everything else about a job without access is hidden: it isn't in lists, executi
 
 ### Executors only for admins
 
-Jobs with the `shell` and `docker` executors can take control of the nodes, so by default only admins can create or edit them. Admins can change this list of executors in the **Security** page. The same applies to the `log_dir` option of the `files` processor. Other users can still run, disable or delete these jobs if they have access.
+Jobs with the `shell` and `docker` executors can take control of the nodes, and `kubernetes` runs anything its account in the cluster allows, so by default only admins can create or edit them. Admins can change this list of executors in the **Security** page. The same applies to the `log_dir` option of the `files` processor. Other users can still run, disable or delete these jobs if they have access.
 
 :::caution
 Other executors also act from your nodes. For example, `http` can call internal services that users can't reach by themselves. Whoever can view a job sees its configuration, including the passwords in it.
@@ -83,7 +83,7 @@ Admins change these in the **Security** page, or with `PUT /v1/security`. They a
 | Wrong passwords allowed | 10 | 3 to 100 |
 | Block time | 15 minutes | 1 to 1440 |
 | Minimum length of new passwords | 8 | 8 to 72 |
-| Executors only for admins | `shell`, `docker` | |
+| Executors only for admins | `shell`, `docker`, `kubernetes` | |
 
 The page also shows if the server that answers protects its [connections with other nodes](#protect-the-connections-between-nodes), and when its certificate expires. Those options are read only, because nodes need them to start and to reach each other.
 

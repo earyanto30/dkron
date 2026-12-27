@@ -41,6 +41,8 @@ services:
       - --retry-join=dkron-server:8946
       - --tag
       - docker=true
+      - --tag
+      - kubernetes=true
       - --log-level=info
     restart: unless-stopped
     environment:
@@ -50,7 +52,10 @@ services:
       - DKRON_TLS_CA_FILE=/etc/dkron/tls/ca.crt
       - DKRON_TLS_CERT_FILE=/etc/dkron/tls/node.crt
       - DKRON_TLS_KEY_FILE=/etc/dkron/tls/node.key
+      # Cluster of the kubernetes executor, see scripts/setup-kubernetes.sh
+      - KUBECONFIG=/etc/dkron/kube/config
     volumes:
+      - ./kube:/etc/dkron/kube:ro
       - ./certs/agent:/etc/dkron/tls:ro
       # Lets jobs use the docker executor. It gives them full control of the host
       - /var/run/docker.sock:/var/run/docker.sock

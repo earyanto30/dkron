@@ -61,6 +61,8 @@ type JobOptions struct {
 	Query    string
 	Status   string
 	Disabled string
+	// Folder also returns the jobs in its subfolders. Use "/" for the jobs without a folder.
+	Folder string
 }
 
 // ExecutionOptions additional options like "Sort" will be ready for JSON marshall
@@ -380,6 +382,13 @@ func (s *Store) jobHasMetadata(job *Job, metadata map[string]string) bool {
 	return true
 }
 
+func inFolder(folder, filter string) bool {
+	if filter == "/" {
+		return folder == ""
+	}
+	return filter == "" || folder == filter || strings.HasPrefix(folder, filter+"/")
+}
+
 // GetJobs returns all jobs
 func (s *Store) GetJobs(ctx context.Context, options *JobOptions) ([]*Job, error) {
 	ctx, span := s.tracer.Start(ctx, "buntdb.get.jobs")
@@ -407,6 +416,7 @@ func (s *Store) GetJobs(ctx context.Context, options *JobOptions) ([]*Job, error
 		if options == nil ||
 			(options.Metadata == nil || len(options.Metadata) == 0 || s.jobHasMetadata(job, options.Metadata)) &&
 				(options.Query == "" || strings.Contains(job.Name, options.Query) || strings.Contains(job.DisplayName, options.Query)) &&
+				inFolder(job.Folder, options.Folder) &&
 				(options.Disabled == "" || strconv.FormatBool(job.Disabled) == options.Disabled) &&
 				((options.Status == "untriggered" && job.Status == "") || (options.Status == "" || job.Status == options.Status)) {
 

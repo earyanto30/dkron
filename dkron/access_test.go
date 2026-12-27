@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -204,7 +205,7 @@ func TestAccessTeams(t *testing.T) {
 	assert.JSONEq(t, `{"id":"x","name":"x","members":[{"username":"alice","level":"run"}]}`,
 		c.want(200, admin, "PUT", "/v1/teams/x", `{"members":[{"username":"alice","level":"run"}]}`))
 	assert.JSONEq(t, `{"username":"alice","role":"user","teams":{"x":"run"}}`, c.want(200, alice, "GET", "/v1/me", ""))
-	assert.JSONEq(t, `{"users":["admin","alice"],"teams":["x"],"admin_executors":["shell","docker"],"min_password_length":8}`, c.want(200, alice, "GET", "/v1/access-options", ""))
+	assert.JSONEq(t, `{"users":["admin","alice"],"teams":["x"],"admin_executors":["shell","docker","kubernetes"],"min_password_length":8}`, c.want(200, alice, "GET", "/v1/access-options", ""))
 }
 
 func TestAccessOwnAccount(t *testing.T) {
@@ -270,4 +271,39 @@ func TestAccessAudit(t *testing.T) {
 		"admin team.create x", "alice login ", "admin user.create alice", "admin login ",
 	}, got)
 	assert.Equal(t, 2, strings.Count(c.want(200, admin, "GET", "/v1/audit?_start=1&_end=3", ""), `"action"`))
+}
+
+func TestAccessFolders(t *testing.T) {
+	c := setupAuthTest(t)
+	admin := c.mustLogin("admin", testAdminPassword)
+	alice := c.createUser(admin, "alice")
+	c.want(201, admin, "POST", "/v1/teams", `{"name":"x","members":[{"username":"alice","level":"manage"}]}`)
+	create := func(status int, token, name, folder, team string) string {
+		return c.want(status, token, "POST", "/v1/jobs",
+			fmt.Sprintf(`{"name":%q,"schedule":"@manually","executor":"http","folder":%q,"team":%q}`, name, folder, team))
+	}
+	create(201, admin, "a", "", "x")
+	assert.Contains(t, create(201, admin, "b", "/finance/", "x"), `"folder":"finance"`)
+	create(201, admin, "c", "finance/Monthly reports", "x")
+	create(201, admin, "d", "finance-old", "")
+	for _, folder := range []string{"a//b", "a/ b", "a /b", "<b>", "a\nb", strings.Repeat("a", 201)} {
+		create(400, admin, "e", folder, "x")
+	}
+
+	list := func(token, folder string) []string {
+		return jobNames(t, c.want(200, token, "GET", "/v1/jobs?folder="+url.QueryEscape(folder), ""))
+	}
+	assert.Equal(t, []string{"a", "b", "c", "d"}, list(admin, ""))
+	assert.Equal(t, []string{"a"}, list(admin, "/"))
+	assert.Equal(t, []string{"b", "c"}, list(admin, "finance"), "includes subfolders")
+	assert.Equal(t, []string{"c"}, list(admin, "finance/Monthly reports"))
+
+	assert.JSONEq(t, `[{"path":"","jobs":1},{"path":"finance","jobs":1},{"path":"finance-old","jobs":1},{"path":"finance/Monthly reports","jobs":1}]`,
+		c.want(200, admin, "GET", "/v1/folders", ""))
+	// Folders with only hidden jobs are hidden too
+	assert.NotContains(t, c.want(200, alice, "GET", "/v1/folders", ""), "finance-old")
+	assert.Empty(t, list(alice, "finance-old"))
+
+	c.want(201, alice, "PUT", "/v1/jobs/a", `{"name":"a","schedule":"@manually","executor":"http","folder":"finance","team":"x"}`)
+	assert.Equal(t, []string{"a", "b", "c"}, list(alice, "finance"))
 }

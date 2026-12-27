@@ -60,6 +60,10 @@ var (
 	ErrWrongConcurrency = errors.New("invalid concurrency policy value, use \"allow\" or \"forbid\"")
 )
 
+const maxFolderLength = 200
+
+var validFolder = regexp.MustCompile(`^[\p{L}\p{N}_.-]+([ /][\p{L}\p{N}_.-]+)*$`)
+
 // Job describes a scheduled Job.
 type Job struct {
 	// Job id. Must be unique, it's a copy of name.
@@ -153,6 +157,9 @@ type Job struct {
 	// Access given to other users and teams.
 	Access []JobAccess `json:"access,omitempty"`
 
+	// Folder where the UI shows the job, like "finance/reports". It doesn't change the access.
+	Folder string `json:"folder,omitempty"`
+
 	logger *logrus.Entry
 }
 
@@ -181,6 +188,7 @@ func NewJobFromProto(in *proto.Job, logger *logrus.Entry) *Job {
 		Next:           in.GetNext().AsTime(),
 		Ephemeral:      in.Ephemeral,
 		Team:           in.Team,
+		Folder:         in.Folder,
 		logger:         logger,
 	}
 	for _, a := range in.Access {
@@ -256,6 +264,7 @@ func (j *Job) ToProto() *proto.Job {
 	}
 	return &proto.Job{
 		Team:           j.Team,
+		Folder:         j.Folder,
 		Access:         access,
 		Name:           j.Name,
 		Displayname:    j.DisplayName,
@@ -499,6 +508,10 @@ func (j *Job) Validate() error {
 
 	if valid, chr := isSlug(j.Name); !valid {
 		return fmt.Errorf("name contains illegal character '%s'", chr)
+	}
+
+	if j.Folder != "" && (len(j.Folder) > maxFolderLength || !validFolder.MatchString(j.Folder)) {
+		return fmt.Errorf("invalid folder %q, use letters, numbers, spaces, '_', '.' or '-', and '/' between folders", j.Folder)
 	}
 
 	if j.ParentJob == j.Name {

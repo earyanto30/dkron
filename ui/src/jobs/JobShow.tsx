@@ -369,6 +369,9 @@ const JobShow = (props: any) => (
               <Labeled label="Parent Job">
                 <TextField source="parent_job" emptyText="None" />
               </Labeled>
+              <Labeled label="Folder">
+                <TextField source="folder" emptyText="None" />
+              </Labeled>
               <Labeled label="Team">
                 <TextField source="team" emptyText="None" />
               </Labeled>

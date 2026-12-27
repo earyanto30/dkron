@@ -19,7 +19,7 @@ func TestSecuritySettings(t *testing.T) {
 	c.want(201, admin, "POST", "/v1/teams", `{"name":"x","members":[{"username":"alice","level":"manage"}]}`)
 
 	assert.JSONEq(t, `{"session_hours":24,"max_login_failures":10,"login_block_minutes":15,"min_password_length":8,
-		"admin_executors":["shell","docker"],"node":{"name":"test","encrypt":false,"tls":false,"trusted_proxies":[]}}`,
+		"admin_executors":["shell","docker","kubernetes"],"node":{"name":"test","encrypt":false,"tls":false,"trusted_proxies":[]}}`,
 		c.want(200, admin, "GET", "/v1/security", ""))
 
 	for _, body := range []string{

@@ -39,6 +39,8 @@ message Job {
   // team that owns the job, its members get their level in the team.
   string team = 31;
   repeated JobAccess access = 32;
+  // folder where the UI shows the job, like "finance/reports".
+  string folder = 33;
 }
 
 // JobAccess gives access to a job to a user or to the members of a team.

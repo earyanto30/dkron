@@ -51,3 +51,4 @@ screenshots/
 # Secrets for docker compose
 .env
 certs/
+/kube/

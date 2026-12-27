@@ -53,8 +53,10 @@ type Job struct {
 	ExpiresAt      *Job_NullableTime        `protobuf:"bytes,29,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	StartsAt       *Job_NullableTime        `protobuf:"bytes,30,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// team that owns the job, its members get their level in the team.
-	Team          string       `protobuf:"bytes,31,opt,name=team,proto3" json:"team,omitempty"`
-	Access        []*JobAccess `protobuf:"bytes,32,rep,name=access,proto3" json:"access,omitempty"`
+	Team   string       `protobuf:"bytes,31,opt,name=team,proto3" json:"team,omitempty"`
+	Access []*JobAccess `protobuf:"bytes,32,rep,name=access,proto3" json:"access,omitempty"`
+	// folder where the UI shows the job, like "finance/reports".
+	Folder        string `protobuf:"bytes,33,opt,name=folder,proto3" json:"folder,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -276,6 +278,13 @@ func (x *Job) GetAccess() []*JobAccess {
 		return x.Access
 	}
 	return nil
+}
+
+func (x *Job) GetFolder() string {
+	if x != nil {
+		return x.Folder
+	}
+	return ""
 }
 
 // JobAccess gives access to a job to a user or to the members of a team.
@@ -2126,7 +2135,7 @@ var File_types_v1_dkron_proto protoreflect.FileDescriptor
 
 const file_types_v1_dkron_proto_rawDesc = "" +
 	"\n" +
-	"\x14types/v1/dkron.proto\x12\btypes.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9d\v\n" +
+	"\x14types/v1/dkron.proto\x12\btypes.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb5\v\n" +
 	"\x03Job\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x12\x1a\n" +
@@ -2162,7 +2171,8 @@ const file_types_v1_dkron_proto_rawDesc = "" +
 	"expires_at\x18\x1d \x01(\v2\x1a.types.v1.Job.NullableTimeR\texpiresAt\x127\n" +
 	"\tstarts_at\x18\x1e \x01(\v2\x1a.types.v1.Job.NullableTimeR\bstartsAt\x12\x12\n" +
 	"\x04team\x18\x1f \x01(\tR\x04team\x12+\n" +
-	"\x06access\x18  \x03(\v2\x13.types.v1.JobAccessR\x06access\x1a7\n" +
+	"\x06access\x18  \x03(\v2\x13.types.v1.JobAccessR\x06access\x12\x16\n" +
+	"\x06folder\x18! \x01(\tR\x06folder\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aA\n" +

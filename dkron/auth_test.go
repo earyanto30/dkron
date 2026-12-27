@@ -199,6 +199,7 @@ func TestAuthRoles(t *testing.T) {
 		"GET /v1/pause":                "user",
 		"GET /v1/stats":                "user",
 		"GET /v1/jobs":                 "user",
+		"GET /v1/folders":              "user",
 		"GET /v1/jobs/:job":            "user",
 		"GET /v1/jobs/:job/executions": "user",
 		"GET /v1/jobs/:job/executions/:execution": "user",

@@ -61,6 +61,12 @@ paths:
           explode: true
           schema:
             type: string
+        - name: folder
+          in: query
+          description: Only jobs in this folder and its subfolders, or "/" for jobs without a folder
+          required: false
+          schema:
+            type: string
         - name: q
           in: query
           description: Filter query text
@@ -784,6 +790,20 @@ paths:
       responses:
         "200":
           description: Successful response
+  /folders:
+    get:
+      tags:
+        - jobs
+      description: |
+        Folders with jobs the current user can see. The empty path has the jobs without a folder.
+      operationId: getFolders
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                {type: array, items: {type: object, properties: {path: {type: string}, jobs: {type: integer, description: Jobs in the folder without its subfolders}}}}
   /access-options:
     get:
       tags:
@@ -1263,6 +1283,10 @@ components:
           description: Job expiration time
           readOnly: false
           format: date-time
+        folder:
+          type: string
+          description: Folder where the UI shows the job
+          example: finance/reports
         team:
           type: string
           description: Team that owns the job, its members have their level in the team

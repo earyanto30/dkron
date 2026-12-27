@@ -14,7 +14,7 @@ export const levelChoices = [
 ];
 
 export const executorChoices = [
-    'shell', 'http', 'docker', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
+    'shell', 'http', 'docker', 'kubernetes', 'grpc', 'kafka', 'nats', 'rabbitmq', 'gcppubsub',
 ];
 
 let cached: { me: Promise<Me>; at: number } | undefined;

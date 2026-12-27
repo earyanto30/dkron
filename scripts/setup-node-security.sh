@@ -15,6 +15,8 @@ DAYS=825
 CERTS=${CERTS_DIR:-certs}
 ENV_FILE=${ENV_FILE:-.env}
 mkdir -p "$CERTS"
+# The compose file mounts it. Docker would create it as root, see setup-kubernetes.sh
+mkdir -p kube
 
 if [ ! -f "$CERTS/ca.key" ]; then
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \

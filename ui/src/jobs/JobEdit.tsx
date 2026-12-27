@@ -18,6 +18,7 @@ import {
     Toolbar,
     useInput,
     useRecordContext,
+    ValidationError,
 } from 'react-admin';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -48,6 +49,7 @@ import { ProcessorsInput } from './ProcessorsInput';
 import { EDITOR_ERRORS_FIELD, StringMap, StringMapInput } from './StringMapInput';
 import { pagePadding } from '../layout/Page';
 import { AccessInput } from './AccessInput';
+import { FolderInput, folderError } from './folders';
 import { canUseJob, executorChoices, useAccess } from '../access';
 
 const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = {
@@ -64,6 +66,10 @@ const executorConfig: Record<string, { keys: string[]; defaults: StringMap }> = 
     },
     docker: {
         keys: ['image', 'command', 'env', 'volumes', 'timeout'],
+        defaults: { image: '', command: '', timeout: '10m' },
+    },
+    kubernetes: {
+        keys: ['image', 'command', 'env', 'context', 'namespace', 'cpu', 'memory', 'timeout'],
         defaults: { image: '', command: '', timeout: '10m' },
     },
     grpc: {
@@ -239,7 +245,7 @@ const ExecutorInput = () => {
                     required
                     label="Executor"
                     error={Boolean(error)}
-                    helperText={error?.message || (forbidden.length
+                    helperText={error?.message ? <ValidationError error={error.message} /> : (forbidden.length
                         ? `Only admins can use: ${forbidden.join(', ')}.`
                         : 'Select a built-in executor or enter a custom plugin name.')}
                 />
@@ -364,6 +370,8 @@ const validateJob = (values: Record<string, any>) => {
     const errors: Record<string, string> = {};
     if (!values.name) errors.name = 'Job name is required.';
     else if (!isValidSlug(values.name)) errors.name = 'Use lowercase letters, numbers, underscores or dashes.';
+    const invalidFolder = folderError(values.folder);
+    if (invalidFolder) errors.folder = invalidFolder;
     if (!values.executor) errors.executor = 'Executor is required.';
     if (!values.schedule && !values.parent_job) errors.schedule = 'A schedule or parent job is required.';
     if (values.parent_job && values.parent_job === values.name) errors.parent_job = 'A job cannot depend on itself.';
@@ -382,6 +390,7 @@ const validateJob = (values: Record<string, any>) => {
         shell: ['command'],
         http: ['method', 'url'],
         docker: ['image'],
+        kubernetes: ['image'],
         grpc: ['url'],
         kafka: ['brokerAddress', 'topic'],
         nats: ['url', 'subject'],
@@ -475,6 +484,7 @@ const JobForm = ({ creating }: { creating: boolean }) => {
                     label="Display name"
                     helperText="Optional human-friendly name shown throughout the UI."
                 />
+                <FolderInput />
                 <TextInput
                     source="owner"
                     label="Owner"

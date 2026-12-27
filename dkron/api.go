@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"maps"
 	"net/http"
 	"slices"
 	"sort"
@@ -194,6 +195,7 @@ func (h *HTTPTransport) APIRoutes(r *gin.RouterGroup, middleware ...gin.HandlerF
 	v1.PATCH("/jobs", h.jobCreateOrUpdateHandler)
 	// Place fallback routes last
 	v1.GET("/jobs", h.jobsHandler)
+	v1.GET("/folders", h.foldersHandler)
 
 	jobs := v1.Group("/jobs")
 	jobs.DELETE("/:job", h.jobDeleteHandler)
@@ -267,6 +269,7 @@ func (h *HTTPTransport) jobsHandler(c *gin.Context) {
 		Query:    q,
 		Status:   c.Query("status"),
 		Disabled: c.Query("disabled"),
+		Folder:   c.Query("folder"),
 	})
 	if err != nil {
 		h.logger.WithError(err).Error("api: Unable to get jobs, store not reachable.")
@@ -302,6 +305,35 @@ func (h *HTTPTransport) jobsHandler(c *gin.Context) {
 		res = append(res, h.presentJob(c, job))
 	}
 	renderJSON(c, http.StatusOK, res)
+}
+
+type apiFolder struct {
+	Path string `json:"path"`
+	// Jobs in the folder, without the ones in its subfolders.
+	Jobs int `json:"jobs"`
+}
+
+// foldersHandler returns the folders that have jobs the user can see. An empty path has
+// the jobs without a folder.
+func (h *HTTPTransport) foldersHandler(c *gin.Context) {
+	jobs, err := h.agent.Store.GetJobs(c.Request.Context(), nil)
+	if err != nil {
+		h.logger.WithError(err).Error("api: Unable to get jobs, store not reachable.")
+		c.AbortWithStatus(http.StatusInternalServerError)
+		return
+	}
+	access := requestAccess(c)
+	count := map[string]int{}
+	for _, job := range jobs {
+		if access.level(job) > 0 {
+			count[job.Folder]++
+		}
+	}
+	folders := make([]apiFolder, 0, len(count))
+	for _, path := range slices.Sorted(maps.Keys(count)) {
+		folders = append(folders, apiFolder{Path: path, Jobs: count[path]})
+	}
+	renderJSON(c, http.StatusOK, folders)
 }
 
 func (h *HTTPTransport) jobGetHandler(c *gin.Context) {
@@ -357,6 +389,7 @@ func (h *HTTPTransport) jobCreateOrUpdateHandler(c *gin.Context) {
 		return
 	}
 	job.ID = job.Name
+	job.Folder = strings.Trim(strings.TrimSpace(job.Folder), "/")
 
 	// Validate job
 	if err := job.Validate(); err != nil {
