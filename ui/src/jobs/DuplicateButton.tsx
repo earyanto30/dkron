@@ -24,6 +24,7 @@ export const DuplicateButton = () => {
             to={createPath({ resource: 'jobs', type: 'create' })}
             state={{ record: copyJob(record), _scrollToTop: true }}
             label="Duplicate"
+            title="Duplicate"
             onClick={(event: any) => event.stopPropagation()}
         >
             <FileCopyIcon />

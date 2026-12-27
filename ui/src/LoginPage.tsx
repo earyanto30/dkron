@@ -42,8 +42,12 @@ const LoginPage = (props: LoginFormProps) => {
                     <Box
                         sx={{
                             mb: 3,
-                            display: 'flex',
-                            justifyContent: 'center',
+                            display: 'inline-flex',
+                            // The name in the logo is white
+                            bgcolor: 'primary.main',
+                            borderRadius: 2,
+                            px: 3,
+                            py: 1.5,
                         }}
                     >
                         <img
@@ -186,8 +190,7 @@ const Root = styled('div', {
     background: 'linear-gradient(135deg, #1a365d 0%, #2c5282 50%, #1a365d 100%)',
 
     [`& .${LoginClasses.card}`]: {
-        minWidth: 380,
-        maxWidth: 420,
+        width: 'min(420px, calc(100vw - 32px))',
         borderRadius: 16,
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
         overflow: 'hidden',

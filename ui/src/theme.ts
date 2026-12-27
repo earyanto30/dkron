@@ -105,6 +105,13 @@ export const lightTheme = {
                 },
             },
         },
+        RaToolbar: {
+            styleOverrides: {
+                root: {
+                    backgroundColor: '#f7fafc',
+                },
+            },
+        },
         MuiAppBar: {
             styleOverrides: {
                 root: {

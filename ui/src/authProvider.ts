@@ -25,7 +25,7 @@ const authProvider: AuthProvider = {
         return Promise.resolve();
     },
     checkAuth: () =>
-        localStorage.getItem('token') ? Promise.resolve() : Promise.reject(),
+        localStorage.getItem('token') ? Promise.resolve() : Promise.reject({ message: false }), // without an error, it's a normal visit
     checkError: (error) => {
         if (error.status === 401) {
             clearSession();

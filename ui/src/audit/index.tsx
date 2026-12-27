@@ -9,7 +9,7 @@ const AuditList = () => (
             title="Audit log"
             description="Who logged in, and who changed, ran or deleted what. The last 5000 events."
         />
-        <List perPage={25} exporter={false}>
+        <List perPage={25} actions={false}>
             <Datagrid rowClick={false} bulkActionButtons={false}>
                 <DateField source="time" showTime sortable={false} />
                 <TextField source="username" label="User" sortable={false} />

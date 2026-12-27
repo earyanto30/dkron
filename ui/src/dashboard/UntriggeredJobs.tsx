@@ -12,7 +12,7 @@ const UntriggeredJobs: FC<Props> = ({ value }) => {
         <CardWithIcon
             to='/jobs?filter={"status":"untriggered"}'
             icon={Icon}
-            title='Untriggered Jobs'
+            title='Jobs Not Run Yet'
             subtitle={value}
             color="#d69e2e"
         />

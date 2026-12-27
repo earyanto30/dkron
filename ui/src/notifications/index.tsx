@@ -16,7 +16,7 @@ import {
     required,
     useNotify,
 } from 'react-admin';
-import { Alert, Button, Card, CardContent, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Typography } from '@mui/material';
 import { useFormState } from 'react-hook-form';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import SendIcon from '@mui/icons-material/Send';
@@ -149,7 +149,7 @@ const NotificationsForm = () => {
             record={settings}
             onSubmit={save}
             toolbar={<Toolbar><SaveButton /></Toolbar>}
-            sx={{ maxWidth: 900, p: 0 }}
+            sx={{ p: 0 }}
         >
             <FormDataConsumer>
                 {({ formData }) => (
@@ -188,7 +188,7 @@ const Notifications = () => (
             action="list"
             accessDenied={<Alert severity="error">Only admins can change the notifications.</Alert>}
         >
-            <NotificationsForm />
+            <Box sx={{ maxWidth: 900 }}><NotificationsForm /></Box>
         </CanAccess>
     </PageContainer>
 );

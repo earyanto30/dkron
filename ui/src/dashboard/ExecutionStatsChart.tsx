@@ -146,7 +146,6 @@ const ExecutionStatsChart = () => {
                             <Area
                                 type="monotone"
                                 dataKey="success"
-                                stackId="1"
                                 stroke="#4caf50"
                                 strokeWidth={2}
                                 fill="url(#colorSuccess)"
@@ -154,7 +153,6 @@ const ExecutionStatsChart = () => {
                             <Area
                                 type="monotone"
                                 dataKey="failed"
-                                stackId="1"
                                 stroke="#f44336"
                                 strokeWidth={2}
                                 fill="url(#colorFailed)"

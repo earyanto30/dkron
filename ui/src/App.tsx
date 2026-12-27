@@ -45,7 +45,7 @@ export const App = () => <Admin
 >
 
     <Resource name="jobs" {...jobs} />
-    <Resource name="busy" options={{ label: 'Busy' }} list={BusyList} icon={PlayCircleOutlineIcon} />
+    <Resource name="busy" options={{ label: 'Running' }} list={BusyList} icon={PlayCircleOutlineIcon} />
     <Resource name="executions" />
     <Resource name="members" />
     <Resource name="credentials" {...credentials} />

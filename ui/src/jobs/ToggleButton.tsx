@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNotify, useRefresh, Button, useRecordContext } from 'react-admin';
 import { apiUrl, httpClient } from '../dataProvider';
-import ToggleIcon from '@mui/icons-material/Pause';
+import PauseIcon from '@mui/icons-material/Pause';
+import EnableIcon from '@mui/icons-material/PowerSettingsNew';
 
 const ToggleButton = () => {
     const record = useRecordContext();
@@ -13,7 +14,7 @@ const ToggleButton = () => {
         setLoading(true);
         httpClient(`${apiUrl}/jobs/${record.id}/toggle`, { method: 'POST' }) 
             .then(() => {
-                notify('Job toggled');
+                notify(record.disabled ? 'Job enabled' : 'Job disabled');
                 refresh();
             })
             .catch((e) => {
@@ -25,11 +26,11 @@ const ToggleButton = () => {
     };
     return (
         <Button 
-            label="Toggle"
+            label={record?.disabled ? 'Enable' : 'Disable'}
             onClick={handleClick}
             disabled={loading}
         >
-            <ToggleIcon/>
+            {record?.disabled ? <EnableIcon /> : <PauseIcon />}
         </Button>
     );
 };

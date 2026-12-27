@@ -12,8 +12,6 @@ import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { PageContainer, PageHeader } from "../layout/Page";
 
-const selectRowDisabled = () => false;
-
 export const OutputPanel = () => {
   const record = useRecordContext();
   return (
@@ -96,7 +94,7 @@ export const BusyList = (props: any) => (
     >
       <Datagrid
         rowClick="expand"
-        isRowSelectable={selectRowDisabled}
+        bulkActionButtons={false}
         expand={<OutputPanel />}
         sx={{
           minWidth: 760,
@@ -118,10 +116,9 @@ export const BusyList = (props: any) => (
           },
         }}
       >
-        <TextField source="id" sortable={false} />
-        <TextField source="job_name" sortable={false} />
-        <TextField source="node_name" sortable={false} />
-        <DateField source="started_at" sortable={false} showTime />
+        <TextField source="job_name" label="Job" sortable={false} />
+        <TextField source="node_name" label="Node" sortable={false} />
+        <DateField source="started_at" label="Started" sortable={false} showTime />
       </Datagrid>
     </List>
   </PageContainer>

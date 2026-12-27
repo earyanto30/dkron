@@ -1,6 +1,7 @@
 import { Layout, LayoutProps, Sidebar } from 'react-admin';
 import { styled } from '@mui/material/styles';
 import AppBar from './AppBar';
+import Menu from './Menu';
 
 const CustomSidebar = styled(Sidebar)(({ theme }) => ({
     '& .RaSidebar-fixed': {
@@ -52,6 +53,7 @@ const ThemedLayout = (props: LayoutProps) => {
             {...props}
             appBar={AppBar}
             appBarAlwaysOn
+            menu={Menu}
             sidebar={StyledSidebar}
             sx={{
                 width: '100%',

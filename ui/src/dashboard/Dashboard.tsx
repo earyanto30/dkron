@@ -161,10 +161,10 @@ const Dashboard = () => {
                             }}
                         >
                             <TextField source="Name" sortable={false} />
-                            <TextField source="Addr" sortable={false} />
+                            <TextField source="Addr" label="Address" sortable={false} />
                             <TextField source="Port" sortable={false} />
                             <TextField label="Status" source="statusText" sortable={false} />
-                            <TagsField />
+                            <TagsField label="Tags" />
                         </Datagrid>
                     </List>
                 </CardContent>

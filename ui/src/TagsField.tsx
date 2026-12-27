@@ -1,7 +1,8 @@
 import { Chip, Box } from '@mui/material';
 import { useRecordContext } from 'react-admin';
 
-export const TagsField = () => {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const TagsField = (_props: { label?: string }) => {
     const record = useRecordContext();
     if (record === undefined || !record.Tags) {
         return null;

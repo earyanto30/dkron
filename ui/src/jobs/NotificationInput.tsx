@@ -56,7 +56,7 @@ export const NotificationInput = () => {
             {!!off?.length && (
                 <Alert severity="warning" sx={{ my: 1 }}>
                     {off.join(' and ')} {off.length > 1 ? 'are' : 'is'} switched off for the whole cluster, so
-                    nothing is sent that way. An admin can switch it on in the Notifications page.
+                    nothing is sent that way. An admin can switch {off.length > 1 ? 'them' : 'it'} on in the Notifications page.
                 </Alert>
             )}
             {byEmail && enabled?.email && !enabled.email_default_recipient && !ownerEmail && (

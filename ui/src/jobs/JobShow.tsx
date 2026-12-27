@@ -18,6 +18,7 @@ import {
 } from "react-admin";
 import ToggleButton from "./ToggleButton";
 import RunButton from "./RunButton";
+import StatusField from "./StatusField";
 import { notifyByChoices, notifyOnChoices } from "./NotificationInput";
 import { DuplicateButton } from "./DuplicateButton";
 import ZeroDateField from "./ZeroDateField";
@@ -40,7 +41,8 @@ import { DownloadButton, executorFiles } from "../files";
 import JobDependencyDiagram from "./JobDependencyDiagram";
 import { pagePadding } from "../layout/Page";
 
-const SuccessField = () => {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const SuccessField = (_props: { label?: string }) => {
   const record = useRecordContext();
 
   if (record && record["finished_at"] === "0001-01-01T00:00:00Z") {
@@ -98,6 +100,16 @@ const FullButton = ({ record }: any) => {
   );
 };
 
+// The time that a finished execution took.
+const duration = ({ started_at, finished_at }: any) => {
+  if (!finished_at || finished_at === "0001-01-01T00:00:00Z") return "-";
+  const seconds = (Date.parse(finished_at) - Date.parse(started_at)) / 1000;
+  if (seconds < 0.1) return "< 0.1s";
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60 ? `${minutes}m ${Math.floor(seconds % 60)}s` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+};
+
 const SpecialOutputPanel = () => {
   const record = useRecordContext();
   if (!record) return null;
@@ -122,6 +134,9 @@ const SpecialOutputPanel = () => {
         </Box>
       )}
       {record.output || "Nothing to show"}
+      <Box sx={{ mt: 2, color: "#a0aec0", fontSize: "0.75rem" }}>
+        Execution {record.id}, group {record.group}
+      </Box>
     </Box>
   );
 };
@@ -158,37 +173,12 @@ const SectionHeader = ({ icon: Icon, title }: { icon: any; title: string }) => (
   </Box>
 );
 
-const StatusChip = () => {
-  const record = useRecordContext();
-  if (!record) return null;
-
-  const status = record.status || "pending";
-  const colorMap: Record<string, "success" | "error" | "warning" | "default"> = {
-    success: "success",
-    failed: "error",
-    running: "warning",
-    untriggered: "default",
-    pending: "default",
-  };
-
-  const label = status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ");
-
-  return (
-    <Chip
-      label={label}
-      color={colorMap[status] || "default"}
-      size="small"
-      sx={{ fontWeight: 500, width: "fit-content", alignSelf: "flex-start" }}
-    />
-  );
-};
-
 const JobHeader = () => {
   const record = useRecordContext();
   if (!record) return null;
 
   return (
-    <Box sx={{ mb: 3 }}>
+    <Box sx={{ mb: 1, p: { xs: 2, sm: 3 }, pb: 0 }}>
       <Box
         sx={{
           display: "flex",
@@ -220,11 +210,11 @@ const JobHeader = () => {
             {record.displayname || record.name}
           </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {record.schedule} {record.timezone && `(${record.timezone})`}
+            {record.schedule || `After ${record.parent_job}`} {record.timezone && `(${record.timezone})`}
           </Typography>
         </Box>
         <Box>
-          <StatusChip />
+          <StatusField />
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, ml: { sm: 0.5 } }}>
           {canUseJob(record, "run") && <RunButton />}
@@ -240,7 +230,9 @@ const JobHeader = () => {
 
 const NextRunField = () => {
   const record = useRecordContext();
-  if (!record?.next || record.next === "0001-01-01T00:00:00Z") {
+  if (record?.disabled) return <Chip size="small" label="Disabled" sx={{ width: "fit-content" }} />;
+  // Without a next run the API returns year 1 or 1970
+  if (!record?.next || Date.parse(record.next) <= 0) {
     return (
       <Typography variant="body2" color="text.secondary">
         {record?.schedule === "@manually" ? "Manual trigger" : "Not scheduled"}
@@ -315,8 +307,7 @@ const JobShow = (props: any) => (
     <TabbedShowLayout
       sx={{
         "& .RaTabbedShowLayout-content": {
-          p: 0,
-          pt: 3,
+          p: { xs: 1, sm: 3 },
         },
       }}
     >
@@ -341,7 +332,7 @@ const JobShow = (props: any) => (
                 <NextRunField />
               </Labeled>
               <Labeled label="Status">
-                <StatusChip />
+                <StatusField />
               </Labeled>
             </FieldGroup>
           </CardContent>
@@ -449,7 +440,7 @@ const JobShow = (props: any) => (
             >
               <Datagrid
                 rowClick="expand"
-                isRowSelectable={() => false}
+                bulkActionButtons={false}
                 expand={<SpecialOutputPanel />}
                 sx={{
                   "& .RaDatagrid-headerCell": {
@@ -468,12 +459,11 @@ const JobShow = (props: any) => (
                   },
                 }}
               >
-                <TextField source="id" label="ID" />
-                <TextField source="group" label="Group" sortable={false} />
+                <SuccessField label="Result" />
                 <DateField source="started_at" label="Started" showTime />
                 <ZeroDateField source="finished_at" label="Finished" showTime />
+                <FunctionField label="Duration" render={duration} />
                 <TextField source="node_name" label="Node" sortable={false} />
-                <SuccessField />
                 <NumberField source="attempt" label="Attempt" />
               </Datagrid>
             </ReferenceManyField>

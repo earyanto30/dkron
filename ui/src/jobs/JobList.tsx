@@ -10,16 +10,16 @@ import {
     SelectInput,
     BulkDeleteButton,
     BooleanInput,
+    FunctionField,
     Pagination,
     useRecordContext,
 } from 'react-admin';
 import { Fragment } from 'react';
-import { Typography } from '@mui/material';
+import { Box, Chip, Typography } from '@mui/material';
 import BulkRunButton from "./BulkRunButton";
 import BulkToggleButton from "./BulkToggleButton";
 import { DuplicateButton } from "./DuplicateButton";
 import StatusField from "./StatusField";
-import EnabledField from "./EnabledField";
 import { styled } from '@mui/material/styles';
 import UpdateIcon from '@mui/icons-material/Update';
 import { PageContainer, PageHeader } from '../layout/Page';
@@ -38,7 +38,8 @@ const JobFilter = (props: any) => (
             choices={[
                 { id: 'success', name: 'Success' },
                 { id: 'failed', name: 'Failed' },
-                { id: 'untriggered', name: 'Waiting to Run' },
+                { id: 'partially_failed', name: 'Partly failed' },
+                { id: 'untriggered', name: 'Not run yet' },
             ]}
         />
         <BooleanInput source="disabled"/>
@@ -64,7 +65,9 @@ interface NextRunFieldProps {
 const NextRunField = ({ source, label }: NextRunFieldProps) => {
     const record = useRecordContext();
 
-    if (!record?.[source] || record[source] === '0001-01-01T00:00:00Z') {
+    if (record?.disabled) return <Chip size="small" label="Disabled" />;
+    // Without a next run the API returns year 1 or 1970
+    if (!record?.[source] || Date.parse(record[source]) <= 0) {
         return (
             <Typography component="span" variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
                 {record?.schedule === '@manually' ? 'Manual trigger' : 'Not scheduled'}
@@ -75,32 +78,40 @@ const NextRunField = ({ source, label }: NextRunFieldProps) => {
     return <DateField source={source} label={label} showTime />;
 };
 
+const TwoLines = ({ first, second }: { first: string; second?: string }) => (
+    <>
+        <Typography variant="body2">{first}</Typography>
+        {second && <Typography variant="caption" color="text.secondary">{second}</Typography>}
+    </>
+);
+
+// Only the icons, the text stays for screen readers.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const RowActions = (_props: { label?: string }) => (
+    <Box
+        sx={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            '& .MuiButton-root': { minWidth: 0, p: 1, fontSize: 0 },
+            '& .MuiButton-startIcon': { m: 0 },
+        }}
+    >
+        <EditButton title="Edit" />
+        <DuplicateButton />
+    </Box>
+);
+
 const PREFIX = 'JobList';
 
 const classes = {
-    hiddenOnSmallScreens: `${PREFIX}-hiddenOnSmallScreens`,
-    cell: `${PREFIX}-cell`,
     idCell: `${PREFIX}-idCell`,
-    displayNameCell: `${PREFIX}-displayNameCell`,
     scheduleCell: `${PREFIX}-scheduleCell`,
 };
 
-const StyledDatagrid = styled(Datagrid)(({ theme }) => ({
-    [`& .${classes.hiddenOnSmallScreens}`]: {
-        display: 'table-cell',
-        [theme.breakpoints.down('md')]: {
-            display: 'none',
-        },
-    },
-    [`& .${classes.cell}`]: {
-        padding: '12px 16px',
-    },
+const StyledDatagrid = styled(Datagrid)({
     [`& .${classes.idCell}`]: {
         minWidth: 150,
         whiteSpace: 'nowrap',
-    },
-    [`& .${classes.displayNameCell}`]: {
-        minWidth: 170,
     },
     [`& .${classes.scheduleCell}`]: {
         minWidth: 130,
@@ -128,8 +139,21 @@ const StyledDatagrid = styled(Datagrid)(({ theme }) => ({
     },
     '& .RaDatagrid-table': {
         minWidth: 1280,
+        // The borders of the sticky cells don't move with them otherwise
+        borderCollapse: 'separate',
     },
-}));
+    // The actions are always visible while the other columns scroll.
+    '@media (min-width: 600px)': {
+        '& tr > :last-child': {
+            position: 'sticky',
+            right: 0,
+            borderLeft: '1px solid #e2e8f0',
+        },
+        '& .RaDatagrid-row > :last-child': {
+            backgroundColor: '#ffffff',
+        },
+    },
+});
 
 const JobList = (props: any) => {
     return (
@@ -169,6 +193,7 @@ const JobList = (props: any) => {
                     },
                     '& .RaList-actions > form': {
                         width: { xs: '100%', sm: 'auto' },
+                        flex: { sm: '0 1 auto' },
                     },
                     '& .RaList-actions > form .MuiFormControl-root': {
                         width: { xs: '100%', sm: 210 },
@@ -190,28 +215,19 @@ const JobList = (props: any) => {
             >
                 <StyledDatagrid rowClick="show" bulkActionButtons={<JobBulkActionButtons />}
                     isRowSelectable={record => canUseJob(record, 'manage')}>
-                    <TextField source="id" cellClassName={classes.idCell} headerClassName={classes.idCell} />
-                    <TextField source="displayname" label="Display name" cellClassName={classes.displayNameCell} headerClassName={classes.displayNameCell} />
-                    <TextField source="folder" sortable={false} emptyText="-" />
-                    {window.DKRON_ACL_ENABLED && <TextField source="team" sortable={false} emptyText="-" />}
-                    <TextField source="timezone" sortable={false}
-                        cellClassName={classes.hiddenOnSmallScreens}
-                        headerClassName={classes.hiddenOnSmallScreens} />
-                    <TextField source="schedule" cellClassName={classes.scheduleCell} headerClassName={classes.scheduleCell} />
-                    <NumberField source="success_count"
-                        cellClassName={classes.hiddenOnSmallScreens}
-                        headerClassName={classes.hiddenOnSmallScreens} />
-                    <NumberField source="error_count"
-                        cellClassName={classes.hiddenOnSmallScreens}
-                        headerClassName={classes.hiddenOnSmallScreens} />
+                    <FunctionField source="id" label="Job" cellClassName={classes.idCell} headerClassName={classes.idCell}
+                        render={(job: any) => <TwoLines first={job.name} second={job.displayname} />} />
+                    <StatusField label="Status" />
+                    <FunctionField source="schedule" cellClassName={classes.scheduleCell} headerClassName={classes.scheduleCell}
+                        render={(job: any) => <TwoLines first={job.schedule || `After ${job.parent_job}`} second={job.timezone} />} />
+                    <NextRunField source="next" label="Next run" />
                     <DateField source="last_success" showTime />
                     <DateField source="last_error" showTime />
-                    <EnabledField label="Enabled" />
-                    <NumberField source="retries" sortable={false} />
-                    <StatusField label="Status" />
-                    <NextRunField source="next" label="Next run" />
-                    <EditButton/>
-                    <DuplicateButton />
+                    <TextField source="folder" sortable={false} emptyText="-" />
+                    {window.DKRON_ACL_ENABLED && <TextField source="team" sortable={false} emptyText="-" />}
+                    <NumberField source="success_count" />
+                    <NumberField source="error_count" />
+                    <RowActions label="Actions" />
                 </StyledDatagrid>
             </List>
         </PageContainer>

@@ -185,7 +185,7 @@ const JobFormHeader = ({ creating }: { creating: boolean }) => {
     const executor = useWatch({ name: 'executor' });
 
     return (
-        <Box sx={{ mb: 3 }}>
+        <Box sx={{ mb: 3, width: '100%' }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
                 <Box
                     sx={{
@@ -202,7 +202,7 @@ const JobFormHeader = ({ creating }: { creating: boolean }) => {
                 >
                     {creating ? <AddTaskIcon /> : <TuneIcon />}
                 </Box>
-                <Box sx={{ minWidth: 0 }}>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="h5" sx={{ fontWeight: 650 }}>
                         {creating ? 'Create job' : `Edit ${displayName || name || record?.name || 'job'}`}
                     </Typography>
@@ -293,7 +293,7 @@ const ScheduleInput = () => {
                     ? 'Optional when a parent job is selected. Add a schedule to allow both trigger paths.'
                     : 'Cron expression like 0 2 * * *, or a Dkron descriptor. Add a sixth field at the start for seconds.'}
             />
-            <Stack direction="row" spacing={1} sx={{ mt: -1, mb: 2, flexWrap: 'wrap', gap: 0.5 }}>
+            <Stack direction="row" spacing={1} sx={{ mt: 0.5, mb: 2, flexWrap: 'wrap', gap: 0.5 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', mr: 0.5 }}>
                     Presets:
                 </Typography>

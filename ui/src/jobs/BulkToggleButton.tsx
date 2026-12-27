@@ -7,7 +7,7 @@ import {
     useListContext,
 } from 'react-admin';
 import { apiUrl, httpClient } from '../dataProvider';
-import RunIcon from '@mui/icons-material/PlayArrow';
+import PauseIcon from '@mui/icons-material/Pause';
 
 const BulkToggleButton = ({...props}: any) => {
     const notify = useNotify();
@@ -20,7 +20,7 @@ const BulkToggleButton = ({...props}: any) => {
             setLoading(true);
             httpClient(`${apiUrl}/jobs/${id}/toggle`, { method: 'POST' })
                 .then(() => {
-                    notify('Job toggled');
+                    notify('Jobs changed');
                 })
                 .catch((e) => {
                     notify(`${id}: ${e.message}`, { type: 'error' });
@@ -34,12 +34,12 @@ const BulkToggleButton = ({...props}: any) => {
     };
     return (
         <Button 
-            label="Toggle"
-            title='Enable/disable execution of selected jobs'
+            label="Enable/disable"
+            title='Enable the disabled jobs, and disable the others'
             onClick={toggleMany}
             disabled={loading}
         >
-            <RunIcon/>
+            <PauseIcon />
         </Button>
     );
 };

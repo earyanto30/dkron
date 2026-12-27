@@ -11,7 +11,7 @@ import {
     required,
     useNotify,
 } from 'react-admin';
-import { Alert, Box } from '@mui/material';
+import { Alert, Card } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/AutoDelete';
 import { PageContainer, PageHeader } from '../layout/Page';
 import { apiUrl, httpClient } from '../dataProvider';
@@ -39,7 +39,7 @@ const RetentionForm = () => {
     if (error) return <Alert severity="error">{error}</Alert>;
     if (!settings) return null;
     return (
-        <Box sx={{ maxWidth: 900 }}>
+        <Card sx={{ maxWidth: 900 }}>
             <SimpleForm record={{ id: 'settings', ...settings }} onSubmit={save} toolbar={<Toolbar><SaveButton /></Toolbar>}>
                 <NumberInput
                     source="max_executions"
@@ -66,7 +66,7 @@ const RetentionForm = () => {
                     The last run of each job is always kept, and jobs with their own limits don't change.
                 </Alert>
             </SimpleForm>
-        </Box>
+        </Card>
     );
 };
 

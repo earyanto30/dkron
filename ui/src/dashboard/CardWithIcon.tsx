@@ -93,6 +93,9 @@ const CardWithIcon = ({ icon, title, subtitle, to, children, color = '#3182ce' }
                             color: 'text.primary',
                             mb: 0.5,
                             lineHeight: 1.2,
+                            overflowWrap: 'anywhere',
+                            // Names are longer than the counts
+                            ...(typeof subtitle === 'string' && subtitle.length > 8 && { fontSize: '1.25rem' }),
                         }}
                     >
                         {subtitle || '0'}
