@@ -154,6 +154,13 @@ message RaftRemovePeerByIDRequest {
 message GetActiveExecutionsResponse {
   repeated Execution executions = 1;
 }
+message GetActiveExecutionRequest {
+  string key = 1;
+}
+message GetActiveExecutionResponse {
+  // execution is empty if it isn't running.
+  Execution execution = 1;
+}
 
 message User {
   string username = 1;
@@ -294,6 +301,7 @@ service Dkron {
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc RaftRemovePeerByID(RaftRemovePeerByIDRequest) returns (google.protobuf.Empty);
   rpc GetActiveExecutions(google.protobuf.Empty) returns (GetActiveExecutionsResponse);
+  rpc GetActiveExecution(GetActiveExecutionRequest) returns (GetActiveExecutionResponse);
   // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
   // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
   rpc SetExecution(Execution) returns (google.protobuf.Empty);

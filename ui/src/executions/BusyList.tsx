@@ -3,21 +3,14 @@ import {
   Datagrid,
   TextField,
   DateField,
-  useRecordContext,
 } from "react-admin";
 import { Box, Button, Card, Stack, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { ExecutionOutput } from "./ExecutionOutput";
 import { PageContainer, PageHeader } from "../layout/Page";
-
-export const OutputPanel = () => {
-  const record = useRecordContext();
-  return (
-    <div className="execution-output">{record?.output || "Empty output"}</div>
-  );
-};
 
 const BusyEmpty = () => (
   <Card
@@ -75,6 +68,7 @@ export const BusyList = (props: any) => (
     <List
       {...props}
       pagination={false}
+      queryOptions={{ refetchInterval: 5000 }}
       empty={<BusyEmpty />}
       sx={{
         "& .RaList-main": {
@@ -95,7 +89,7 @@ export const BusyList = (props: any) => (
       <Datagrid
         rowClick="expand"
         bulkActionButtons={false}
-        expand={<OutputPanel />}
+        expand={<ExecutionOutput />}
         sx={{
           minWidth: 760,
           "& .RaDatagrid-headerCell": {

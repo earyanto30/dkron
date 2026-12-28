@@ -11,16 +11,26 @@ const RunButton = () => {
     const handleClick = () => {
         if (!record) return;
         setLoading(true);
+        // The request lasts as long as the job, so after a while it's just running
+        let started = false;
+        const timer = setTimeout(() => {
+            started = true;
+            setLoading(false);
+            notify('Job started. See its output in Executions');
+            refresh();
+        }, 1500);
         httpClient(`${apiUrl}/jobs/${record.id}`, { method: 'POST' })
             .then(() => {
-                notify('Success running job');
-                refresh();
+                if (!started) notify('Job finished');
             })
             .catch((e) => {
-                notify(e.message, { type: 'error' });
+                // A proxy can close a long request, the job goes on
+                if (!started) notify(e.message, { type: 'error' });
             })
             .finally(() => {
+                clearTimeout(timer);
                 setLoading(false);
+                refresh();
             });
     };
     return (

@@ -694,6 +694,11 @@ func (h *HTTPTransport) executionHandler(c *gin.Context) {
 		return
 	}
 
+	if execution.FinishedAt.Unix() <= 0 {
+		if output, ok := h.agent.liveOutput(execution); ok {
+			execution.Output = output
+		}
+	}
 	renderJSON(c, http.StatusOK, execution)
 }
 

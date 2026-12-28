@@ -35,6 +35,7 @@ type DkronGRPCClient interface {
 	RaftGetConfiguration(string) (*typesv1.RaftGetConfigurationResponse, error)
 	RaftRemovePeerByID(string, string) error
 	GetActiveExecutions(string) ([]*typesv1.Execution, error)
+	GetActiveExecution(addr, key string) (*typesv1.Execution, error)
 	SetExecution(execution *typesv1.Execution) error
 	AgentRun(addr string, job *typesv1.Job, execution *typesv1.Execution) error
 	SetUser(req *typesv1.SetUserRequest) error
@@ -474,6 +475,24 @@ func (grpcc *GRPCClient) GetActiveExecutions(addr string) ([]*typesv1.Execution,
 	return gaer.Executions, nil
 }
 
+// GetActiveExecution returns a running execution with all its output so far, or nil if that
+// server isn't running it.
+func (grpcc *GRPCClient) GetActiveExecution(addr, key string) (*typesv1.Execution, error) {
+	conn, err := grpcc.Connect(addr)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	res, err := typesv1.NewDkronClient(conn).GetActiveExecution(ctx, &typesv1.GetActiveExecutionRequest{Key: key})
+	if err != nil {
+		return nil, err
+	}
+	return res.Execution, nil
+}
+
 // SetExecution calls the leader passing the execution
 func (grpcc *GRPCClient) SetExecution(execution *typesv1.Execution) error {
 	var conn *grpc.ClientConn
@@ -699,14 +718,14 @@ func (grpcc *GRPCClient) agentRunAttempt(addr string, job *typesv1.Job, executio
 				return err
 			}
 			first = true
-		}
 
-		// Notify the starting of the execution
-		if err := SendPreNotifications(grpcc.agent.config, NewExecutionFromProto(execution), nil, NewJobFromProto(job, grpcc.logger), grpcc.logger); err != nil {
-			grpcc.logger.WithFields(map[string]interface{}{
-				"job_name": job.Name,
-				"node":     grpcc.agent.config.NodeName,
-			}).Error("agent: Error sending start notification")
+			// Notify the starting of the execution
+			if err := SendPreNotifications(grpcc.agent.config, NewExecutionFromProto(execution), nil, NewJobFromProto(job, grpcc.logger), grpcc.logger); err != nil {
+				grpcc.logger.WithFields(map[string]interface{}{
+					"job_name": job.Name,
+					"node":     grpcc.agent.config.NodeName,
+				}).Error("agent: Error sending start notification")
+			}
 		}
 	}
 }

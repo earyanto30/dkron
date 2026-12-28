@@ -47,3 +47,15 @@ Without one of them, or with 0, the job uses the limit of the cluster.
 - The history is loaded in memory. The output of an execution can use up to 256 KB, so 1000 executions with a lot of output need up to 256 MB in each server.
 
 To keep the output for longer, send it elsewhere with a [processor](/docs/usage/processors).
+
+## Output of running jobs
+
+Open an execution in the **Executions** tab of the job, or in **Running**, to follow its output while it runs. It updates every second, and shows the last 256 KB. With the API, get the execution again to see its output so far:
+
+```bash
+curl localhost:8080/v1/jobs/backup/executions/<execution id>
+```
+
+- It works with the `shell`, `docker`, `kubernetes` and `python` executors. The others show their output when they finish.
+- [Credentials](credentials.md) are hidden, as in the final output.
+- Many programs keep their output for a while when it isn't a terminal, so it arrives in blocks. For example, use `stdbuf -oL` with the shell executor, or `python -u`. The `python` executor does it for you.

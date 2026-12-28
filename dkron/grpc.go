@@ -462,6 +462,10 @@ func (grpcs *GRPCServer) GetActiveExecutions(ctx context.Context, in *emptypb.Em
 	var executions []*typesv1.Execution
 	grpcs.agent.activeExecutions.Range(func(k, v interface{}) bool {
 		e := v.(*typesv1.Execution)
+		if size := len(e.Output); size > maxActiveOutput {
+			e = proto.Clone(e).(*typesv1.Execution)
+			e.Output = e.Output[size-maxActiveOutput:]
+		}
 		executions = append(executions, e)
 		return true
 	})
@@ -469,6 +473,18 @@ func (grpcs *GRPCServer) GetActiveExecutions(ctx context.Context, in *emptypb.Em
 	return &typesv1.GetActiveExecutionsResponse{
 		Executions: executions,
 	}, nil
+}
+
+// maxActiveOutput keeps the list of running executions under the size limit of gRPC messages.
+const maxActiveOutput = 1000
+
+// GetActiveExecution returns a running execution with all its output so far.
+func (grpcs *GRPCServer) GetActiveExecution(ctx context.Context, req *typesv1.GetActiveExecutionRequest) (*typesv1.GetActiveExecutionResponse, error) {
+	res := &typesv1.GetActiveExecutionResponse{}
+	if e, ok := grpcs.agent.activeExecutions.Load(req.Key); ok {
+		res.Execution = e.(*typesv1.Execution)
+	}
+	return res, nil
 }
 
 // SetExecution broadcast a state change to the cluster members that will store the execution.

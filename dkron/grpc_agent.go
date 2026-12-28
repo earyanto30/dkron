@@ -16,27 +16,6 @@ const (
 	maxBufSize = 256000
 )
 
-type statusAgentHelper struct {
-	execution *typesv1.Execution
-	stream    typesv1.AgentService_AgentRunServer
-	secrets   []string
-}
-
-func (s *statusAgentHelper) Update(b []byte, c bool) (int64, error) {
-	if len(s.secrets) > 0 {
-		// A secret could be split between two parts. The complete output is masked at the end
-		b = nil
-	}
-	s.execution.Output = b
-	// Send partial execution
-	if err := s.stream.Send(&typesv1.AgentRunStream{
-		Execution: s.execution,
-	}); err != nil {
-		return 0, err
-	}
-	return 0, nil
-}
-
 // GRPCAgentServer is the local implementation of the gRPC server interface.
 type AgentServer struct {
 	typesv1.AgentServiceServer
@@ -90,14 +69,14 @@ func (as *AgentServer) AgentRun(req *typesv1.AgentRunRequest, stream typesv1.Age
 		as.logger.WithField("plugin", jex).Debug("grpc_agent: calling executor plugin")
 		runningExecutions.Store(execution.GetGroup(), execution)
 		defer runningExecutions.Delete(execution.GetGroup())
+		live := newLiveOutput(execution, req.Secrets, func(e *typesv1.Execution) error {
+			return stream.Send(&typesv1.AgentRunStream{Execution: e})
+		})
 		out, err := executor.Execute(&typesv1.ExecuteRequest{
 			JobName: job.Name,
 			Config:  exc,
-		}, &statusAgentHelper{
-			stream:    stream,
-			execution: execution,
-			secrets:   req.Secrets,
-		})
+		}, live)
+		live.stop()
 
 		if err == nil && out.Error != "" {
 			err = errors.New(out.Error)

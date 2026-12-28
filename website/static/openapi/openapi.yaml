@@ -423,7 +423,7 @@ paths:
       tags:
         - executions
       description: |
-        Show execution.
+        Show execution. While it runs, the output is the one so far.
       operationId: showExecutionByID
       parameters:
         - name: job_name

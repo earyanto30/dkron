@@ -1007,6 +1007,22 @@ func (a *Agent) GetRunningJobs() int {
 	return job
 }
 
+// liveOutput returns the output so far of a running execution, from the server that started it.
+func (a *Agent) liveOutput(execution *Execution) (string, bool) {
+	for _, s := range a.LocalServers() {
+		e, err := a.GRPCClient.GetActiveExecution(s.RPCAddr.String(), execution.Key())
+		if err != nil {
+			// Another server can have it
+			a.logger.WithError(err).WithField("server", s.Name).Debug("agent: Error getting the output of a running execution")
+			continue
+		}
+		if e != nil && e.JobName == execution.JobName {
+			return string(e.Output), true
+		}
+	}
+	return "", false
+}
+
 // GetActiveExecutions returns running executions globally
 func (a *Agent) GetActiveExecutions() ([]*typesv1.Execution, error) {
 	var executions []*typesv1.Execution

@@ -2,6 +2,7 @@ package dkron
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -201,9 +202,11 @@ func urlEscape(value string) string {
 
 // maskSecrets hides the secrets in the output of a job, also in the encodings it may show.
 func maskSecrets(output []byte, secrets []string) []byte {
-	if len(secrets) == 0 {
-		return output
-	}
+	return maskValues(output, secretValues(secrets))
+}
+
+// secretValues returns the texts to hide, the longest first as others can be part of it.
+func secretValues(secrets []string) []string {
 	var values []string
 	for _, secret := range secrets {
 		values = append(values, secret, strings.TrimSpace(secret), jsonEscape(secret), urlEscape(secret),
@@ -217,13 +220,17 @@ func maskSecrets(output []byte, secrets []string) []byte {
 			}
 		}
 	}
-	// The longest first, as others can be part of it
-	slices.SortFunc(values, func(a, b string) int { return len(b) - len(a) })
+	slices.SortFunc(values, func(a, b string) int { return cmp.Or(len(b)-len(a), strings.Compare(a, b)) })
+	return slices.DeleteFunc(slices.Compact(values), func(value string) bool { return value == "" })
+}
+
+func maskValues(output []byte, values []string) []byte {
+	if len(values) == 0 {
+		return output
+	}
 	var pairs []string
 	for _, value := range values {
-		if value != "" {
-			pairs = append(pairs, value, "****")
-		}
+		pairs = append(pairs, value, "****")
 	}
 	return []byte(strings.NewReplacer(pairs...).Replace(string(output)))
 }

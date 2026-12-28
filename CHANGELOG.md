@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a Python executor that installs the libraries of the script and keeps them for the next runs
 - Organize jobs in folders
 - Accept cron expressions without the seconds field
+- Show the output of jobs while they run, also with credentials
+- Send the start webhook and Cronitor event of a job once, instead of with each part of its output
 - Group the menu of the web UI, and show the status, next run and actions of jobs without scrolling
 - Add credentials: encrypted secrets that jobs use by their name
 - Choose for each job when, how and to whom its notifications are sent

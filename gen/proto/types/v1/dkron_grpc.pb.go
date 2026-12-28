@@ -33,6 +33,7 @@ const (
 	Dkron_RaftGetConfiguration_FullMethodName    = "/types.v1.Dkron/RaftGetConfiguration"
 	Dkron_RaftRemovePeerByID_FullMethodName      = "/types.v1.Dkron/RaftRemovePeerByID"
 	Dkron_GetActiveExecutions_FullMethodName     = "/types.v1.Dkron/GetActiveExecutions"
+	Dkron_GetActiveExecution_FullMethodName      = "/types.v1.Dkron/GetActiveExecution"
 	Dkron_SetExecution_FullMethodName            = "/types.v1.Dkron/SetExecution"
 	Dkron_SetUser_FullMethodName                 = "/types.v1.Dkron/SetUser"
 	Dkron_DeleteUser_FullMethodName              = "/types.v1.Dkron/DeleteUser"
@@ -70,6 +71,7 @@ type DkronClient interface {
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	RaftRemovePeerByID(ctx context.Context, in *RaftRemovePeerByIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetActiveExecutions(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetActiveExecutionsResponse, error)
+	GetActiveExecution(ctx context.Context, in *GetActiveExecutionRequest, opts ...grpc.CallOption) (*GetActiveExecutionResponse, error)
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetExecution(ctx context.Context, in *Execution, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -215,6 +217,16 @@ func (c *dkronClient) GetActiveExecutions(ctx context.Context, in *emptypb.Empty
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetActiveExecutionsResponse)
 	err := c.cc.Invoke(ctx, Dkron_GetActiveExecutions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dkronClient) GetActiveExecution(ctx context.Context, in *GetActiveExecutionRequest, opts ...grpc.CallOption) (*GetActiveExecutionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetActiveExecutionResponse)
+	err := c.cc.Invoke(ctx, Dkron_GetActiveExecution_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -373,6 +385,7 @@ type DkronServer interface {
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	RaftRemovePeerByID(context.Context, *RaftRemovePeerByIDRequest) (*emptypb.Empty, error)
 	GetActiveExecutions(context.Context, *emptypb.Empty) (*GetActiveExecutionsResponse, error)
+	GetActiveExecution(context.Context, *GetActiveExecutionRequest) (*GetActiveExecutionResponse, error)
 	// buf:lint:ignore RPC_REQUEST_STANDARD_NAME
 	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
 	SetExecution(context.Context, *Execution) (*emptypb.Empty, error)
@@ -446,6 +459,9 @@ func (UnimplementedDkronServer) RaftRemovePeerByID(context.Context, *RaftRemoveP
 }
 func (UnimplementedDkronServer) GetActiveExecutions(context.Context, *emptypb.Empty) (*GetActiveExecutionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetActiveExecutions not implemented")
+}
+func (UnimplementedDkronServer) GetActiveExecution(context.Context, *GetActiveExecutionRequest) (*GetActiveExecutionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetActiveExecution not implemented")
 }
 func (UnimplementedDkronServer) SetExecution(context.Context, *Execution) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetExecution not implemented")
@@ -701,6 +717,24 @@ func _Dkron_GetActiveExecutions_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(DkronServer).GetActiveExecutions(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dkron_GetActiveExecution_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetActiveExecutionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DkronServer).GetActiveExecution(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dkron_GetActiveExecution_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DkronServer).GetActiveExecution(ctx, req.(*GetActiveExecutionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -989,6 +1023,10 @@ var Dkron_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetActiveExecutions",
 			Handler:    _Dkron_GetActiveExecutions_Handler,
+		},
+		{
+			MethodName: "GetActiveExecution",
+			Handler:    _Dkron_GetActiveExecution_Handler,
 		},
 		{
 			MethodName: "SetExecution",

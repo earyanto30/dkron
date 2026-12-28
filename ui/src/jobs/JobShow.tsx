@@ -10,8 +10,6 @@ import {
   TabbedShowLayout,
   Tab,
   ReferenceManyField,
-  useNotify,
-  Button,
   useRecordContext,
   Labeled,
   FunctionField,
@@ -24,7 +22,6 @@ import { DuplicateButton } from "./DuplicateButton";
 import ZeroDateField from "./ZeroDateField";
 import { JsonCodeField } from "./JsonCodeField";
 import JobIcon from "@mui/icons-material/Update";
-import FullIcon from "@mui/icons-material/BatteryFull";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import SettingsIcon from "@mui/icons-material/Settings";
 import NotificationsIcon from "@mui/icons-material/NotificationsOutlined";
@@ -34,8 +31,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import { Box, Card, CardContent, Typography, Chip, Tooltip } from "@mui/material";
-import { useState } from "react";
-import { apiUrl, httpClient } from "../dataProvider";
+import { ExecutionOutput } from "../executions/ExecutionOutput";
 import { canUseJob } from "../access";
 import { DownloadButton, executorFiles } from "../files";
 import JobDependencyDiagram from "./JobDependencyDiagram";
@@ -66,40 +62,6 @@ const SuccessField = (_props: { label?: string }) => {
   }
 };
 
-const FullButton = ({ record }: any) => {
-  const notify = useNotify();
-  const [loading, setLoading] = useState(false);
-  const handleClick = () => {
-    setLoading(true);
-    httpClient(`${apiUrl}/jobs/${record.job_name}/executions/${record.id}`)
-      .then((response) => {
-        if (response.status === 200) {
-          notify("Success loading full output");
-          return response.json;
-        }
-        throw response;
-      })
-      .then((data) => {
-        record.output_truncated = false;
-        record.output = data.output;
-      })
-      .catch((e) => {
-        notify(`Can't load the full output. ${e.message}`, { type: "error" });
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
-  if (record.output_truncated === false) return record.output;
-
-  return (
-    <Button label="Load full output" onClick={handleClick} disabled={loading}>
-      <FullIcon />
-    </Button>
-  );
-};
-
 // The time that a finished execution took.
 const duration = ({ started_at, finished_at }: any) => {
   if (!finished_at || finished_at === "0001-01-01T00:00:00Z") return "-";
@@ -108,37 +70,6 @@ const duration = ({ started_at, finished_at }: any) => {
   if (seconds < 60) return `${seconds.toFixed(1)}s`;
   const minutes = Math.floor(seconds / 60);
   return minutes < 60 ? `${minutes}m ${Math.floor(seconds % 60)}s` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-};
-
-const SpecialOutputPanel = () => {
-  const record = useRecordContext();
-  if (!record) return null;
-  return (
-    <Box
-      sx={{
-        p: 2,
-        backgroundColor: "#1a202c",
-        borderRadius: 1,
-        fontFamily: "monospace",
-        fontSize: "0.875rem",
-        color: "#e2e8f0",
-        whiteSpace: "pre-wrap",
-        wordBreak: "break-word",
-        maxHeight: 400,
-        overflow: "auto",
-      }}
-    >
-      {record.output_truncated && (
-        <Box sx={{ mb: 2 }}>
-          <FullButton record={record} />
-        </Box>
-      )}
-      {record.output || "Nothing to show"}
-      <Box sx={{ mt: 2, color: "#a0aec0", fontSize: "0.75rem" }}>
-        Execution {record.id}, group {record.group}
-      </Box>
-    </Box>
-  );
 };
 
 const SectionHeader = ({ icon: Icon, title }: { icon: any; title: string }) => (
@@ -437,11 +368,12 @@ const JobShow = (props: any) => (
               reference="executions"
               target="jobs"
               label=""
+              queryOptions={{ refetchInterval: 5000 }} // shows the runs that start
             >
               <Datagrid
                 rowClick="expand"
                 bulkActionButtons={false}
-                expand={<SpecialOutputPanel />}
+                expand={<ExecutionOutput />}
                 sx={{
                   "& .RaDatagrid-headerCell": {
                     backgroundColor: "#f7fafc",

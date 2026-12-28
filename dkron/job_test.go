@@ -226,6 +226,9 @@ func (gRPCClientMock) RaftGetConfiguration(s string) (*proto.RaftGetConfiguratio
 	return nil, nil
 }
 func (gRPCClientMock) RaftRemovePeerByID(s string, a string) error { return nil }
+func (gRPCClientMock) GetActiveExecution(addr, key string) (*proto.Execution, error) {
+	return nil, nil
+}
 func (gRPCClientMock) GetActiveExecutions(s string) ([]*proto.Execution, error) {
 	return []*proto.Execution{
 		{
