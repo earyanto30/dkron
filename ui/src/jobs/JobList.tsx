@@ -223,7 +223,7 @@ const JobList = (props: any) => {
                     <NextRunField source="next" label="Next run" />
                     <DateField source="last_success" showTime />
                     <DateField source="last_error" showTime />
-                    <TextField source="folder" sortable={false} emptyText="-" />
+                    <TextField source="folder" emptyText="-" />
                     {window.DKRON_ACL_ENABLED && <TextField source="team" sortable={false} emptyText="-" />}
                     <NumberField source="success_count" />
                     <NumberField source="error_count" />

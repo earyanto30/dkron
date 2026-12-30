@@ -90,6 +90,7 @@ func NewStore(logger *logrus.Entry, tracer trace.Tracer) (*Store, error) {
 	_ = db.CreateIndex("started_at", executionsPrefix+":*", buntdb.IndexJSON("started_at"))
 	_ = db.CreateIndex("finished_at", executionsPrefix+":*", buntdb.IndexJSON("finished_at"))
 	_ = db.CreateIndex("attempt", executionsPrefix+":*", buntdb.IndexJSON("attempt"))
+	_ = db.CreateIndex("folder", jobsPrefix+":*", buntdb.IndexJSON("folder"), buntdb.IndexJSON("name"))
 	_ = db.CreateIndex("displayname", jobsPrefix+":*", buntdb.IndexJSON("displayname"))
 	_ = db.CreateIndex("schedule", jobsPrefix+":*", buntdb.IndexJSON("schedule"))
 	_ = db.CreateIndex("success_count", jobsPrefix+":*", buntdb.IndexJSON("success_count"))

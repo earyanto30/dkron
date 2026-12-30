@@ -250,7 +250,8 @@ const CreateFolderButton = ({ parent = '', onCreated, compact }: {
 
 const FolderField = ({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string }) => {
     const [version, setVersion] = useState(0);
-    const options = buildTree(useFolders(version)).map(({ path }) => path);
+    const tree = buildTree(useFolders(version));
+    const options = tree.map(({ path }) => path);
     // While they load, or if the user can't see the other jobs of the folder
     if (value && !options.includes(value)) options.unshift(value);
     return (
@@ -260,7 +261,26 @@ const FolderField = ({ value, onChange, error }: { value: string; onChange: (val
                 options={options}
                 value={value || null}
                 onChange={(_, folder) => onChange(folder ?? '')}
-                noOptionsText="No folders yet"
+                noOptionsText={options.length ? 'No folder matches' : 'No folders yet'}
+                // Keeps the parents of the matches, to show where they are
+                filterOptions={(paths, { inputValue }) => {
+                    const search = inputValue.trim().toLowerCase();
+                    const matches = paths.filter(path => path.toLowerCase().includes(search));
+                    return paths.filter(path => matches.some(match => isInside(match, path)));
+                }}
+                renderOption={({ key, ...props }: any, path) => {
+                    const parts = path.split('/');
+                    const jobs = tree.find(folder => folder.path === path)?.jobs;
+                    return (
+                        <li key={key} {...props} title={path} aria-label={path}>
+                            <FolderIcon fontSize="small" color="action" sx={{ ml: (parts.length - 1) * 2.5, mr: 1 }} />
+                            <Typography noWrap sx={{ flex: 1, fontWeight: parts.length === 1 ? 600 : 400 }}>
+                                {parts[parts.length - 1]}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>{jobs}</Typography>
+                        </li>
+                    );
+                }}
                 renderInput={params => (
                     <TextField
                         {...params}

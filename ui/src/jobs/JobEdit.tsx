@@ -577,12 +577,13 @@ const JobForm = ({ creating }: { creating: boolean }) => {
                 <ReferenceInput
                     source="parent_job"
                     reference="jobs"
-                    sort={{ field: 'name', order: 'ASC' }}
+                    sort={{ field: 'folder', order: 'ASC' }}
                     perPage={100}
                 >
                     <AutocompleteInput
                         label="Parent job"
                         optionText="name"
+                        groupBy={job => job.folder || 'No folder'}
                         helperText="Run after this job completes successfully."
                     />
                 </ReferenceInput>
