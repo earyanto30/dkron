@@ -57,6 +57,17 @@ export const lightTheme = {
     },
     components: {
         ...defaultTheme.components,
+        MuiAutocomplete: {
+            styleOverrides: {
+                // A long name takes many lines, which would cover the options if it stayed on top
+                groupLabel: {
+                    position: 'static',
+                    lineHeight: 1.4,
+                    padding: '10px 16px 4px',
+                    overflowWrap: 'anywhere',
+                },
+            },
+        },
         MuiCard: {
             styleOverrides: {
                 root: {
